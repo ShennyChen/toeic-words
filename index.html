@@ -97,7 +97,7 @@ const send=(k)=>{if(S&&st.room&&st.mine[k])S.addWord(st.room,k,wire(st.mine[k]))
 function gotWords(R){const m=Object.create(null);for(const[k,x]of Object.entries(R||{}))if(x&&typeof x==='object')m[k]={w:x.w,z:x.z,e:x.e,t:x.t,n:x.n,at:x.at,o:x.by===S.id?1:0,up:1};
   const late=Object.entries(st.mine).filter(([k,x])=>x.o&&!x.up&&!m[k]);late.forEach(([k,x])=>m[k]=x);st.mine=m;rebuild();save();late.forEach(([k])=>send(k));if(['home','list','known','due'].includes(view)&&!typing())draw()}
 function begin(ids,mode,label,u,first){if(!ids.length)return;hq='';undo=[];const q=shuf(ids);if(first&&q.includes(first))q.unshift(...q.splice(q.indexOf(first),1));st.s={q,mode,label,u:u||0,total:ids.length,done:0,miss:[],open:false,opts:null,ans:null};save();go('study');autoSay()}
-function go(v,u){view=v;if(u)unit=u;draw();scrollTo(0,0)}
+function go(v,u){view=v;st.hide=true;if(u)unit=u;draw();scrollTo(0,0)}
 function next(ok){const s=st.s,id=s.q[0],old=st.w[id];
   undo.push(JSON.stringify({id,old:old||null,s,k:dkey(),d:st.days[dkey()]||[]}));if(undo.length>40)undo.shift();
   const again=s.miss.includes(id);
