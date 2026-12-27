@@ -91,6 +91,12 @@
       },
       "$other": {
        ".validate": false
+      },
+      "s": {
+       ".validate": "newData.val() === 0 || newData.val() === 1 || newData.val() === 2"
+      },
+      "m": {
+       ".validate": "newData.isString() && newData.val().length <= 200"
       }
      }
     }
