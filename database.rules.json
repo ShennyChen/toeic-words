@@ -1,0 +1,7 @@
+{"rules":{".read":false,".write":false,"rooms":{"$room":{".read":"auth != null && $room.matches(/^[a-z0-9]{8}$/)","$uid":{
+".write":"auth != null && auth.uid === $uid && $room.matches(/^[a-z0-9]{8}$/)",
+".validate":"newData.hasChildren(['n','at'])",
+"n":{".validate":"newData.isString() && newData.val().length <= 20"},
+"at":{".validate":"newData.isNumber()"},"k":{".validate":"newData.isNumber()"},"h":{".validate":"newData.isNumber()"},"w":{".validate":"newData.isNumber()"},
+"d":{"$day":{".validate":"newData.isNumber() && $day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"}},
+"$other":{".validate":false}}}}}}
