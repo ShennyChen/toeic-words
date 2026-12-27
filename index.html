@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <title>多益單字</title>
-<meta name="description" content="多益單字刷題：中級 600 字、高級 240 字。翻卡、選中文、例句填空、自動複習，還能和朋友一起背。">
+<meta name="description" content="多益單字刷題：中級 600 字、高級 240 字，還能自創單字。翻卡、選中文、例句填空、自動複習，還能和朋友一起背。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap">
 <style>
@@ -32,8 +32,9 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.top .bar{flex:1 1 80px;background:light-dark(#dba900,#574c2c)}
 .list{list-style:none;margin:14px 0 0;padding:0}.list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .list strong{font-size:18px;overflow-wrap:anywhere}.list .kk{font-size:14px;margin:0}.hide .cn{visibility:hidden}.hide li:active .cn{visibility:visible}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.res{background:var(--card);border-radius:16px;padding:14px 16px;margin-top:10px}.cf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.cf label{font-size:14px;font-weight:600}.cf input{display:block;width:100%;margin-top:4px;font-weight:400;font-size:16px}#cf{margin-bottom:8px}
 button.lv{border:2px solid var(--line)}.lv[aria-pressed=true]{background:var(--btn);color:var(--btnt);border-color:var(--btn)}.lv .n{font-weight:400}.did{color:var(--ok);font-weight:700}.person .stats{gap:16px;flex-wrap:wrap}.person .stats b{font-size:27px}.link{width:100%}
-#nm,.link{min-height:46px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:0 14px}
+#nm,.link,.cf input{min-height:46px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:0 14px}
 input[type=search]{width:100%;min-height:46px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:0 14px}
 .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}.person{border:1.5px solid var(--line);background:var(--card);border-radius:18px;padding:18px;overflow-wrap:anywhere}.week{display:flex;align-items:flex-end;gap:8px;margin:0 0 14px}.week span{flex:1;text-align:center;display:grid;align-content:end;gap:3px}.week i{background:var(--pop);border-radius:5px 5px 0 0}.week small{font-size:13px;color:var(--sub)}summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:600}
 .say{min-height:44px;padding:6px 14px;border:1.5px solid var(--line);font-size:14px}[hidden]{display:none!important}
@@ -48,20 +49,21 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const day=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)};
 const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const MODE={card:'翻卡',pick:'選中文',fill:'填空'};
-let W=[],by={},st={w:{},days:{},s:null,q:'',hide:false,auto:false,name:'',room:'',lv:1},view='home',unit=0,undo=[];
+let base=[],W=[],by=Object.create(null),st={w:{},days:{},s:null,q:'',hide:false,auto:false,name:'',room:'',lv:1,mine:{}},view='home',unit=0,undo=[];
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.w)st={...st,...o}}catch{}
+st.w=Object.assign(Object.create(null),st.w);st.mine=Object.assign(Object.create(null),st.mine); // null prototype: a custom word may be 'constructor'
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 const seen=x=>(st.w[x.w]||[-1])[0]>=0;
 const dkey=(n=0)=>{const d=new Date();d.setDate(d.getDate()-n);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,'0')).join('-')};
 // ---- group: sync.js stores only counts, never the words themselves ----
-const adv=u=>u>30,UL=u=>adv(u)?`高級第 ${u-30} 單元`:`中級第 ${u} 單元`;
+const adv=u=>u>30&&u<100,nameOf=u=>u===100?(st.room?'群組一起加的字':'自己加的字'):NAMES[u-1],UL=u=>u===100?'自創單字':adv(u)?`高級第 ${u-30} 單元`:`中級第 ${u} 單元`;
 let S=null,people={},sync='',timer=0,stop=null;
-const stats=()=>({n:st.name||'朋友',at:Date.now(),k:W.filter(x=>!adv(x.u)&&known(x)).length,h:W.filter(x=>adv(x.u)&&known(x)).length,w:W.filter(x=>seen(x)&&!known(x)).length,
+const stats=()=>({n:st.name||'朋友',at:Date.now(),k:W.filter(x=>x.u<=30&&known(x)).length,c:W.filter(x=>x.u===100&&known(x)).length,h:W.filter(x=>adv(x.u)&&known(x)).length,w:W.filter(x=>seen(x)&&!known(x)).length,
   d:Object.fromEntries([0,1,2,3,4,5,6].map(n=>[dkey(n),(st.days[dkey(n)]||[]).length]).filter(x=>x[1]))});
 const push=()=>{clearTimeout(timer);timer=setTimeout(flush,1200)};
 async function flush(){clearTimeout(timer);if(!S||!st.room||!st.name)return;try{await S.put(st.room,stats());sync='已同步'}catch{sync='同步失敗，下次答題會再試一次。'}if(view==='team'&&!typing())draw()}
 function join(){if(stop){stop();stop=null}people={};if(!S||!st.room)return;sync='正在連線…';
-  stop=S.open(st.room,p=>{people=p||{};if(sync==='正在連線…')sync='已同步';if(view==='team'&&!typing())draw()},()=>{sync='連不上群組，請重新整理。';if(view==='team'&&!typing())draw()});flush()}
+  stop=S.open(st.room,p=>{people=p||{};if(sync==='正在連線…')sync='已同步';if(view==='team'&&!typing())draw()},()=>{sync='連不上群組，請重新整理。';if(view==='team'&&!typing())draw()});const a=stop,b=S.openWords(st.room,gotWords);stop=()=>{a();b()};flush()}
 async function connect(){try{S=await(await import('./sync.js')).start()}catch{S=null}join();if(view==='team'&&!typing())draw()}
 const fromHash=()=>{const m=location.hash.match(/^#g-([a-z0-9]{8})$/);if(!m)return;const g=m[1];history.replaceState(null,'',location.pathname);if(g!==st.room){st.room=g;save();join()}view='team';draw()};
 addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
@@ -69,17 +71,28 @@ const known=x=>(st.w[x.w]||[0])[0]>0;
 const inUnit=u=>W.filter(x=>x.u===u);
 const due=()=>W.filter(x=>{const r=st.w[x.w];return r&&r[0]>=0&&r[1]<=day()}).sort((a,b)=>st.w[a.w][1]-st.w[b.w][1]);
 const ex=(x,blank)=>esc(x.e).replace(/\*(.+?)\*/,(m,t)=>blank?'<b>______</b>':'<b>'+t+'</b>');
-const target=x=>x.e.match(/\*(.+?)\*/)[1];
+const canFill=x=>/\*.+?\*/.test(x.e),target=x=>canFill(x)?x.e.match(/\*(.+?)\*/)[1]:x.w;
+const kkOf=x=>x.k?`[${esc(x.k)}]`:'';
 const canSay='speechSynthesis' in window;
 if(canSay)speechSynthesis.getVoices();
 const say=t=>{if(!canSay)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices();u.voice=v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null;u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}catch{}};
-const autoSay=()=>{const s=st.s;if(!st.auto||view!=='study'||!s||!s.q.length)return;if(s.mode!=='fill')say(s.q[0]);else if(s.ans!==null)say(by[s.q[0]].e.replace(/\*/g,''))};
+const autoSay=()=>{const s=st.s;if(!st.auto||view!=='study'||!s||!s.q.length)return;if(s.mode!=='fill')say(s.q[0]);else if(s.ans!==null)say((by[s.q[0]].e||s.q[0]).replace(/\*/g,''))};
 const sayB=(t,l='發音')=>canSay?`<button class="say" data-say="${esc(t)}">${l}</button>`:'';
 // distractors: same part of speech, no shared two-character chunk in the Chinese
 const grams=z=>{const g=new Set;for(const p of z.split(/[；（）、…\s]+/))for(let i=0;i<p.length-1||i<1;i++)if(p)g.add(p.slice(i,i+2));return g};
-const wrong=x=>{const g=grams(x.z),f=y=>y.w!==x.w&&adv(y.u)===adv(x.u)&&![...grams(y.z)].some(k=>g.has(k));
-  let a=shuf(W.filter(y=>y.p===x.p&&f(y)));if(a.length<3)a=a.concat(shuf(W.filter(y=>y.p!==x.p&&f(y))));return a.slice(0,3)};
-function begin(ids,mode,label,u){if(!ids.length)return;undo=[];st.s={q:shuf(ids),mode,label,u:u||0,total:ids.length,done:0,miss:[],open:false,opts:null,ans:null};save();go('study');autoSay()}
+const wrong=(x,fill)=>{const g=grams(x.z),own=x.u===100,ok=W.filter(y=>y.w!==x.w&&(own||(y.u<100&&adv(y.u)===adv(x.u)))&&(!fill||canFill(y))&&![...grams(y.z)].some(k=>g.has(k)));
+  return [...shuf(ok.filter(y=>y.p===x.p)),...shuf(ok.filter(y=>y.p!==x.p))].slice(0,3)};
+// ---- custom words: st.mine is this device's copy; o = added here, up = already uploaded to the group ----
+const wkey=w=>w.trim().toLowerCase().replace(/\s+/g,' ');
+function rebuild(){const have=new Set(base.map(x=>wkey(x.w)));
+  const c=Object.entries(st.mine).filter(([k,x])=>x&&typeof x.w==='string'&&typeof x.z==='string'&&!have.has(k)).sort((a,b)=>(a[1].at||0)-(b[1].at||0)).map(([k,x])=>({u:100,key:k,w:x.w,k:'',p:'',z:x.z,e:String(x.e||''),t:String(x.t||''),n:'',who:String(x.n||''),o:x.o}));
+  W=base.concat(c);by=Object.create(null);W.forEach(x=>by[x.w]=x);
+  if(st.s&&st.s.q.some(w=>!by[w])){const q=st.s.q.filter(w=>by[w]);st.s=q.length?{...st.s,q,total:st.s.done+q.length,opts:null,ans:null,open:false}:null;undo=[]}}
+const wire=x=>({w:x.w,z:x.z,e:x.e||'',t:x.t||'',n:st.name||'朋友',at:x.at||Date.now()});
+const send=(k)=>{if(S&&st.room&&st.mine[k])S.addWord(st.room,k,wire(st.mine[k])).then(()=>{if(st.mine[k]){st.mine[k].up=1;save()}},()=>{note='單字還沒同步到群組，下次打開會再試。'})};
+function gotWords(R){const m=Object.create(null);for(const[k,x]of Object.entries(R||{}))if(x&&typeof x==='object')m[k]={w:x.w,z:x.z,e:x.e,t:x.t,n:x.n,at:x.at,o:x.by===S.id?1:0,up:1};
+  const late=Object.entries(st.mine).filter(([k,x])=>x.o&&!x.up&&!m[k]);late.forEach(([k,x])=>m[k]=x);st.mine=m;rebuild();save();late.forEach(([k])=>send(k));if((view==='home'||view==='list')&&!typing())draw()}
+function begin(ids,mode,label,u){if(!ids.length)return;hq='';undo=[];st.s={q:shuf(ids),mode,label,u:u||0,total:ids.length,done:0,miss:[],open:false,opts:null,ans:null};save();go('study');autoSay()}
 function go(v,u){view=v;if(u)unit=u;draw();scrollTo(0,0)}
 function next(ok){const s=st.s,id=s.q[0],old=st.w[id];
   undo.push(JSON.stringify({id,old:old||null,s,k:dkey(),d:st.days[dkey()]||[]}));if(undo.length>40)undo.shift();
@@ -88,22 +101,31 @@ function next(ok){const s=st.s,id=s.q[0],old=st.w[id];
   else{st.w[id]=[0,day(),Date.now()];if(!again)s.miss.push(id);s.q.shift();s.q.splice(Math.min(4,s.q.length),0,id)}
   s.open=false;s.opts=s.ans=null;save();push();draw();autoSay()}
 function home(){
-  const k=W.filter(known).length,d=due(),un=NAMES.findIndex((n,i)=>adv(i+1)===(st.lv===2)&&inUnit(i+1).some(x=>!known(x)))+1||(st.lv===2?31:1);
-  const first=inUnit(un).find(x=>!known(x))||inUnit(un)[0];
+  const k=W.filter(known).length,d=due();let un=NAMES.findIndex((n,i)=>adv(i+1)===(st.lv===2)&&inUnit(i+1).some(x=>!known(x)))+1||(st.lv===2?31:1);
+  if(st.lv===3)un=100;const cu=inUnit(100),first=inUnit(un).find(x=>!known(x))||inUnit(un)[0];
   return `<div class="band"><header><h1>多益單字</h1><div class="row" style="flex-wrap:nowrap"><button data-go="team">一起背</button><button data-go="list">單字表</button></div></header>
-  <div class="hero"><div class="card"><div class="word">${esc(first.w)}</div><div class="kk">[${esc(first.k)}]</div><p class="ex">${ex(first)}</p></div>
+  <input type="search" id="hq" aria-label="搜尋單字" placeholder="搜尋單字，英文或中文都可以" value="${esc(hq)}" autocomplete="off" autocapitalize="none"><div id="hres">${found()}</div>
+  <div class="hero" style="margin-top:16px"><div class="card">${first?`<div class="word">${esc(first.w)}</div><div class="kk">${kkOf(first)}</div><p class="ex">${ex(first)}</p>`:'<div class="zh">還沒有自創單字</div><p>在下面加第一個字</p>'}</div>
   <div><div class="stats"><span><b>${k}</b>會了</span><span><b>${d.length}</b>今天要複習</span></div>
-  ${st.name?`<p style="margin-bottom:8px">${esc(st.name)}，今天背了 ${(st.days[dkey()]||[]).length} 個字</p>`:nameForm()+'<div style="height:14px"></div>'}<p style="margin-bottom:12px"><strong>${UL(un)}　${esc(NAMES[un-1])}</strong></p>
-  <div class="row"><button class="main" data-start="card" data-u="${un}">${inUnit(un).some(seen)?'繼續這個單元':'開始這個單元'}</button>
+  ${st.name?`<p style="margin-bottom:8px">${esc(st.name)}，今天背了 ${(st.days[dkey()]||[]).length} 個字</p>`:nameForm()+'<div style="height:14px"></div>'}<p style="margin-bottom:12px"><strong>${UL(un)}　${esc(nameOf(un))}</strong></p>
+  <div class="row">${first?`<button class="main" data-start="card" data-u="${un}">${un===100?'開始背':inUnit(un).some(seen)?'繼續這個單元':'開始這個單元'}</button>`:''}
   ${st.s&&st.s.q.length?`<button data-go="study">回到上次進度</button>`:''}</div>
   ${d.length?`<p class="sub" style="margin:16px 0 8px">複習 ${Math.min(30,d.length)} 個字</p><div class="row">${Object.keys(MODE).map(m=>`<button data-due="${m}">${MODE[m]}</button>`).join('')}</div>`:''}</div></div></div>
-  <div class="band low"><div class="two" role="group" aria-label="程度" style="margin-bottom:16px">${[[1,"中級","600 字"],[2,"高級","240 字"]].map(([v,a,b])=>`<button data-lv="${v}" aria-pressed="${st.lv===v}" class="lv">${a}　<span class="n">${b}</span></button>`).join("")}</div><div class="units">${NAMES.map((n,i)=>{if(adv(i+1)!==(st.lv===2))return "";const c=inUnit(i+1).filter(known).length;
+  <div class="band low"><div class="three" role="group" aria-label="程度" style="margin-bottom:16px">${[[1,"中級","600 字"],[2,"高級","240 字"],[3,"自創",cu.length+" 字"]].map(([v,a,b])=>`<button data-lv="${v}" aria-pressed="${st.lv===v}" class="lv">${a}<br><span class="n">${b}</span></button>`).join("")}</div>${st.lv===3?custom(cu):''}<div class="units">${st.lv===3?'':NAMES.map((n,i)=>{if(adv(i+1)!==(st.lv===2))return "";const c=inUnit(i+1).filter(known).length;
   return `<button data-unit="${i+1}" class="${i+1===un?'cur':''}"><span><span class="sub">第 ${adv(i+1)?i-29:i+1} 單元</span><br><strong>${esc(n)}</strong></span><span><span class="sub">${c}／20</span><span class="bar" style="display:block"><i style="width:${c*5}%"></i></span></span></button>`}).join('')}</div>
   <p class="sub" style="margin-top:22px">不用帳號就能用。進度存在這台裝置的瀏覽器，換手機或清除瀏覽資料會重來。中級、高級是依多益常見程度自行分的，不是官方分級。例句為自編，不是考古題。</p></div>`}
-const li=x=>`<li><div><strong>${esc(x.w)}</strong> <span class="sub">${esc(x.p)}</span><div class="kk">[${esc(x.k)}]</div>${sayB(x.w)}</div><div><p>${ex(x)}</p><div class="cn"><strong>${esc(x.z)}</strong><p class="sub">${esc(x.t)}</p><p class="sub">${esc(x.n)}</p></div></div></li>`;
+let hq='',draft={cw:'',cz:'',ce:'',ct:''},cnote='';
+const found=()=>{const q=hq.trim().toLowerCase();if(!q)return '';const rank=x=>{const w=x.w.toLowerCase();return w===q?0:w.startsWith(q)?1:w.includes(q)?2:3};
+  const h=W.filter(x=>x.w.toLowerCase().includes(q)||x.z.includes(q)).sort((a,b)=>rank(a)-rank(b)),can=/^[a-z][a-z' -]{0,39}$/i.test(hq.trim())&&!h.some(x=>rank(x)===0);
+  return `<div class="res">${h.length?`<ul class="list" style="margin:0">${h.slice(0,8).map(li).join('')}</ul>${h.length>8?`<p class="sub" style="margin-top:10px">還有 ${h.length-8} 個，多打幾個字可以縮小範圍</p>`:''}`:'<p>單字庫裡沒有這個字。</p>'}${can?`<button class="main" data-addw style="margin-top:12px">把 ${esc(hq.trim())} 加到自創</button>`:''}</div>`};
+const custom=l=>`<form id="cf"><h2>加一個字</h2><div class="cf">${[['cw','英文單字','例如 serendipity',40],['cz','中文意思','例如 意外的好運',40],['ce','英文例句（可不填）','句子裡有這個字，就能做填空',160],['ct','例句中文（可不填）','',160]].map(([i,a,b,m])=>`<label for="${i}">${a}<input id="${i}" maxlength="${m}" placeholder="${b}" value="${esc(draft[i])}" autocomplete="off" ${i==='cw'?'autocapitalize="none" spellcheck="true"':''}></label>`).join('')}</div>
+  <button class="main" style="margin-top:12px">加入</button><p role="status" style="margin-top:8px">${esc(cnote)}</p></form>
+  <p class="sub" style="margin:4px 0 14px">${st.room?'群組裡的人都看得到這些字，也都能加；只有加的人能刪。':'目前只存在這台裝置。到「一起背」建立或加入群組，就會和大家共用。'}</p>
+  ${l.length?`<h2>自創單字 ${l.length} 個</h2><div class="row">${Object.keys(MODE).map((m,i)=>`<button class="${i?'':'main'}" style="border:1.5px solid var(--line)" data-start="${m}" data-u="100" data-all="1">${MODE[m]}</button>`).join('')}</div><ul class="list">${[...l].reverse().map(li).join('')}</ul>`:''}`;
+const li=x=>`<li><div><strong>${esc(x.w)}</strong> <span class="sub">${esc(x.p)}</span><div class="kk">${kkOf(x)}</div>${sayB(x.w)}${x.u===100&&x.o?` <button class="say" data-delw="${esc(x.key)}">刪除</button>`:''}</div><div><p>${ex(x)}</p><div class="cn"><strong>${esc(x.z)}</strong><p class="sub">${esc(x.t)}</p><p class="sub">${esc(x.u===100?(x.who?x.who+' 加的':''):x.n)}</p></div></div></li>`;
 const hideB=()=>`<button data-hide>${st.hide?'顯示中文':'遮住中文'}</button>`;
 function unitV(){const l=inUnit(unit);
-  return `<div class="band"><header><button data-go="home">回首頁</button>${hideB()}</header><h1>${esc(NAMES[unit-1])}</h1><p style="margin:6px 0 16px">${UL(unit)}，會了 ${l.filter(known).length}／20</p>
+  return `<div class="band"><header><button data-go="home">回首頁</button>${hideB()}</header><h1>${esc(NAMES[unit-1])}</h1><p style="margin:6px 0 16px">${UL(unit)}，會了 ${l.filter(known).length}／${l.length}</p>
   <div class="row">${Object.keys(MODE).map((m,i)=>`<button class="${i?'':'main'}" data-start="${m}" data-u="${unit}" data-all="1">${MODE[m]}</button>`).join('')}</div></div>
   <div class="band low"><ul class="list ${st.hide?'hide':''}">${l.map(li).join('')}</ul></div>`}
 const hits=()=>{const q=st.q.trim().toLowerCase();return W.filter(x=>!q||x.w.toLowerCase().includes(q)||x.z.includes(q))};
@@ -116,7 +138,7 @@ const num=v=>Math.max(0,Math.min(9999,+v||0));
 function person(p){const c=day7.map(n=>num((p.d||{})[dkey(n)])),mx=Math.max(20,...c),t=c[6];
   const at=p.at?new Date(num(p.at/1e9)*1e9||+p.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   return `<section class="person"><h2>${esc(String(p.n||'朋友').slice(0,20))}${p.me?'（我）':''}</h2><p class="${t?'did':'sub'}" style="margin:-8px 0 12px">${t?'今天有背':'今天還沒背'}</p>
-  <div class="stats"><span><b>${t}</b>今天背了</span><span><b>${num(p.k)}</b>中級會了</span><span><b>${num(p.h)}</b>高級會了</span><span><b>${num(p.w)}</b>不熟</span></div>
+  <div class="stats"><span><b>${t}</b>今天背了</span><span><b>${num(p.k)}</b>中級會了</span><span><b>${num(p.h)}</b>高級會了</span><span><b>${num(p.c)}</b>自創會了</span><span><b>${num(p.w)}</b>不熟</span></div>
   <div class="week">${c.map((n,i)=>`<span><small>${n||''}</small><i style="height:${n?Math.round(n/mx*56)+3:3}px;${n?'':'background:var(--line)'}"></i><small>${i===6?'今天':esc(dkey(day7[i]).slice(5).replace('-','/').replace(/^0/,''))}</small></span>`).join('')}</div>
   <p class="sub">${at&&!p.me?'最後更新 '+esc(at):''}</p></section>`}
 function team(){const id=S&&S.id,l=[{...stats(),me:true},...Object.entries(people).filter(([k,p])=>k!==id&&p&&typeof p==='object').map(([,p])=>p).sort((a,b)=>num((b.d||{})[dkey()])-num((a.d||{})[dkey()]))];
@@ -130,42 +152,51 @@ function study(){const s=st.s;if(!s)return home();
   const x=by[s.q[0]];let body,ctl;
   const back=`<div class="zh">${esc(x.z)}</div><p class="sub">${esc(x.t)}</p><p class="sub">${esc(x.n)}</p>`;
   if(s.mode==='card'){
-    body=`<div class="card" data-flip><div class="word">${esc(x.w)}</div><div class="kk">[${esc(x.k)}]　${esc(x.p)}</div><p class="ex">${ex(x)}</p>${s.open?back:''}</div><div class="row">${sayB(x.w)}${sayB(x.e.replace(/\*/g,''),'唸例句')}</div>`;
+    body=`<div class="card" data-flip><div class="word">${esc(x.w)}</div><div class="kk">${kkOf(x)}　${esc(x.p)}</div><p class="ex">${ex(x)}</p>${s.open?back:''}</div><div class="row">${sayB(x.w)}${(x.e?sayB(x.e.replace(/\*/g,''),'唸例句'):'')}</div>`;
     ctl=s.open?`<div class="two"><button class="no" data-ans="0">不熟</button><button class="main" data-ans="1">會了</button></div>`:`<button class="main" style="min-height:58px" data-flip>看中文</button>`;
   }else{
-    const fill=s.mode==='fill';
-    if(!s.opts){s.opts=shuf([x,...wrong(x)]).map(y=>y.w);save()}
+    const fill=s.mode==='fill'&&canFill(x);
+    if(!s.opts){s.opts=shuf([x,...wrong(x,fill)]).map(y=>y.w);save()}
     const done=s.ans!==null;
-    body=`<div class="card">${fill?`<p class="ex" style="font-size:22px">${done?ex(x):ex(x,1)}</p><p class="sub">${esc(x.t)}</p>${done?`<div class="kk">[${esc(x.k)}]</div><p class="sub">${esc(x.z)}</p>`:''}`:`<div class="word">${esc(x.w)}</div><div class="kk">[${esc(x.k)}]　${esc(x.p)}</div>${done?`<p class="ex">${ex(x)}</p><p class="sub">${esc(x.t)}</p>`:''}`}</div>`;
+    body=`<div class="card">${fill?`<p class="ex" style="font-size:22px">${done?ex(x):ex(x,1)}</p><p class="sub">${esc(x.t)}</p>${done?`<div class="kk">${kkOf(x)}</div><p class="sub">${esc(x.z)}</p>`:''}`:`<div class="word">${esc(x.w)}</div><div class="kk">${kkOf(x)}　${esc(x.p)}</div>${done?`<p class="ex">${ex(x)}</p><p class="sub">${esc(x.t)}</p>`:''}`}</div>`;
     ctl=`<div class="opts">${s.opts.map(w=>`<button data-opt="${esc(w)}" ${done?'disabled':''} class="${done?(w===x.w?'yes':w===s.ans?'no':''):''}">${esc(fill?target(by[w]).toLowerCase():by[w].z)}${done&&w===x.w?'　正確答案':done&&w===s.ans?'　你選的':''}</button>`).join('')}</div>${done?`<button class="main" style="min-height:54px" data-ans="${s.ans===x.w?1:0}">下一題</button>`:''}`;
   }
   return `<div class="band"><div class="study"><div class="top"><button data-go="home">離開</button><div class="bar"><i style="width:${s.done/s.total*100}%"></i></div><span>${s.done}／${s.total}</span><button data-auto aria-pressed="${st.auto}">自動發音：${st.auto?'開':'關'}</button><button data-undo ${undo.length?'':'disabled'}>上一個</button></div>${body}${ctl}</div></div>`}
-const typing=()=>['nm','q'].includes(document.activeElement?.id);
+const typing=()=>['nm','q','hq','cw','cz','ce','ct'].includes(document.activeElement?.id);
 function draw(){app.innerHTML={home,unit:unitV,list:listV,team,study}[view]()}
 const start=(m,u,all)=>{let l=inUnit(u);if(!all){const r=l.filter(x=>!known(x));if(r.length)l=r}begin(l.map(x=>x.w),m,UL(u),u)};
 const pick=w=>{st.s.ans=w;save();draw();if(st.s.mode==='fill')autoSay()};
 const flip=()=>{st.s.open=true;save();draw()};
-app.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-unit],[data-start],[data-due],[data-ans],[data-opt],[data-say],[data-hide],[data-auto],[data-undo],[data-miss],[data-copy],[data-make],[data-leave],[data-lv],[data-flip]');if(!b||b.disabled)return;const d=b.dataset;
+app.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-unit],[data-start],[data-due],[data-ans],[data-opt],[data-say],[data-hide],[data-auto],[data-undo],[data-miss],[data-copy],[data-make],[data-leave],[data-lv],[data-addw],[data-delw],[data-flip]');if(!b||b.disabled)return;const d=b.dataset;
   if('say' in d)say(d.say);else if('go' in d)go(d.go);else if('unit' in d)go('unit',+d.unit);
   else if('start' in d)start(d.start,+d.u,d.all);else if('due' in d)begin(due().slice(0,30).map(x=>x.w),d.due,'複習');
   else if('ans' in d)next(d.ans==='1');else if('opt' in d)pick(d.opt);
   else if('hide' in d){st.hide=!st.hide;save();draw()}
   else if('auto' in d){st.auto=!st.auto;save();draw();autoSay()}
-  else if('lv' in d){st.lv=+d.lv;save();draw()}
+  else if('addw' in d){draft.cw=hq.trim();hq='';st.lv=3;save();draw();const f=document.getElementById('cz');f.focus();f.scrollIntoView({block:'center'})}
+  else if('delw' in d){const k=d.delw;if(b.textContent!=='確定刪除'){b.textContent='確定刪除';return}
+    const x=st.mine[k];delete st.mine[k];rebuild();save();draw();if(S&&st.room&&x&&x.up)S.delWord(st.room,k).catch(()=>{cnote='刪除沒有同步成功，請重新整理再試。';draw()})}
+  else if('lv' in d){cnote='';st.lv=+d.lv;save();draw()}
   else if('make' in d){st.room=[...crypto.getRandomValues(new Uint8Array(8))].map(v=>'abcdefghijkmnpqrstuvwxyz23456789'[v%32]).join('');note='群組建好了，把邀請連結傳給朋友。';save();join();draw()}
-  else if('leave' in d){const g=st.room;st.room='';note='已離開群組。';manual='';save();if(stop){stop();stop=null}people={};S.leave(g).catch(()=>{});draw()}
+  else if('leave' in d){const g=st.room;st.room='';note='已離開群組。';manual='';save();if(stop){stop();stop=null}people={};S.leave(g).catch(()=>{});for(const k in st.mine)if(st.mine[k].o)delete st.mine[k].up;else delete st.mine[k];rebuild();save();draw()}
   else if('copy' in d){const t=location.origin+location.pathname+'#g-'+st.room;navigator.clipboard.writeText(t).then(()=>{manual='';note='已複製，傳給朋友一次就好。'},()=>{manual=t;note='請長按下面的連結自己複製。'}).then(()=>{if(view==='team')draw()})}
   else if('miss' in d)begin(st.s.miss,st.s.mode,'不熟的字',st.s.u);
   else if('undo' in d){const u=JSON.parse(undo.pop());st.w[u.id]=u.old?[u.old[0],u.old[1],Date.now()]:[-1,1e9,Date.now()];st.days[u.k]=u.d;st.s=u.s;save();push();draw()}
   else if('flip' in d&&!st.s.open)flip()});
-app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id!=='nf')return;st.name=document.getElementById('nm').value.trim();note=st.name?'名字已儲存。':'';document.activeElement?.blur();save();push();draw()});
-app.addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;save();document.getElementById('hits').innerHTML=listBody()}});
+function addWord(){const w=draft.cw.trim().replace(/\s+/g,' '),z=draft.cz.trim(),k=wkey(w);let e=draft.ce.replace(/\*/g,'').trim();
+  if(!/^[a-z][a-z' -]{0,39}$/i.test(w))cnote='英文單字只能用英文字母、空格、連字號。';else if(!z)cnote='請填中文意思。';
+  else if(W.some(x=>wkey(x.w)===k))cnote=w+' 已經在單字庫裡了。';
+  else{const m=e.match(new RegExp('\\b'+w.replace(/[ey]$/i,'')+"[a-z']*",'i'));if(m)e=e.replace(m[0],()=>'*'+m[0]+'*');
+    st.mine[k]={w,z,e,t:draft.ct.trim(),n:st.name,at:Date.now(),o:1};draft={cw:'',cz:'',ce:'',ct:''};cnote='已加入 '+w+'。';rebuild();save();send(k)}
+  draw();document.getElementById('cw').focus()}
+app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='cf')return addWord();if(e.target.id!=='nf')return;st.name=document.getElementById('nm').value.trim();note=st.name?'名字已儲存。':'';document.activeElement?.blur();save();push();draw()});
+app.addEventListener('input',e=>{const i=e.target.id;if(i in draft)draft[i]=e.target.value;if(i==='hq'){hq=e.target.value;document.getElementById('hres').innerHTML=found()}
+  if(e.target.id==='q'){st.q=e.target.value;save();document.getElementById('hits').innerHTML=listBody()}});
 addEventListener('keydown',e=>{if(view!=='study'||!st.s||!st.s.q.length||e.repeat)return;const s=st.s,k=e.key,sp=k===' '||k==='Enter';
   if(sp&&e.target.closest('button'))return;
   if(s.mode==='card'){if(!s.open){if(sp){e.preventDefault();flip()}}else if(k==='1')next(false);else if(k==='2'||sp){e.preventDefault();next(true)}}
   else if(s.ans===null){if('1234'.includes(k)&&s.opts[k-1])pick(s.opts[k-1])}else if(sp){e.preventDefault();next(s.ans===s.q[0])}});
-fetch('words.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{W=j;W.forEach(x=>by[x.w]=x);
-  if(st.s&&st.s.q.some(w=>!by[w]))st.s=null;
+fetch('words.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{base=j;rebuild();
   draw();fromHash();addEventListener('hashchange',fromHash);connect()}).catch(()=>{document.getElementById('load').textContent='單字載入失敗，請重新整理頁面。'});
 }
 </script></body></html>
