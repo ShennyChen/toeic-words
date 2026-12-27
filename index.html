@@ -92,7 +92,7 @@ const wire=x=>({w:x.w,z:x.z,e:x.e||'',t:x.t||'',n:st.name||'朋友',at:x.at||Dat
 const send=(k)=>{if(S&&st.room&&st.mine[k])S.addWord(st.room,k,wire(st.mine[k])).then(()=>{if(st.mine[k]){st.mine[k].up=1;save()}},()=>{note='單字還沒同步到群組，下次打開會再試。'})};
 function gotWords(R){const m=Object.create(null);for(const[k,x]of Object.entries(R||{}))if(x&&typeof x==='object')m[k]={w:x.w,z:x.z,e:x.e,t:x.t,n:x.n,at:x.at,o:x.by===S.id?1:0,up:1};
   const late=Object.entries(st.mine).filter(([k,x])=>x.o&&!x.up&&!m[k]);late.forEach(([k,x])=>m[k]=x);st.mine=m;rebuild();save();late.forEach(([k])=>send(k));if((view==='home'||view==='list')&&!typing())draw()}
-function begin(ids,mode,label,u){if(!ids.length)return;hq='';undo=[];st.s={q:shuf(ids),mode,label,u:u||0,total:ids.length,done:0,miss:[],open:false,opts:null,ans:null};save();go('study');autoSay()}
+function begin(ids,mode,label,u,first){if(!ids.length)return;hq='';undo=[];const q=shuf(ids);if(first&&q.includes(first))q.unshift(...q.splice(q.indexOf(first),1));st.s={q,mode,label,u:u||0,total:ids.length,done:0,miss:[],open:false,opts:null,ans:null};save();go('study');autoSay()}
 function go(v,u){view=v;if(u)unit=u;draw();scrollTo(0,0)}
 function next(ok){const s=st.s,id=s.q[0],old=st.w[id];
   undo.push(JSON.stringify({id,old:old||null,s,k:dkey(),d:st.days[dkey()]||[]}));if(undo.length>40)undo.shift();
@@ -105,7 +105,7 @@ function home(){
   if(st.lv===3)un=100;const cu=inUnit(100),first=inUnit(un).find(x=>!known(x))||inUnit(un)[0];
   return `<div class="band"><header><h1>多益單字</h1><div class="row" style="flex-wrap:nowrap"><button data-go="team">一起背</button><button data-go="list">單字表</button></div></header>
   <input type="search" id="hq" aria-label="搜尋單字" placeholder="搜尋單字，英文或中文都可以" value="${esc(hq)}" autocomplete="off" autocapitalize="none"><div id="hres">${found()}</div>
-  <div class="hero" style="margin-top:16px"><div class="card">${first?`<div class="word">${esc(first.w)}</div><div class="kk">${kkOf(first)}</div><p class="ex">${ex(first)}</p>`:'<div class="zh">還沒有自創單字</div><p>在下面加第一個字</p>'}</div>
+  <div class="hero" style="margin-top:16px">${first?`<button class="card" style="width:100%" data-start="card" data-u="${un}" data-first="${esc(first.w)}"><div class="word">${esc(first.w)}</div><div class="kk">${kkOf(first)}</div><p class="ex">${ex(first)}</p><p class="sub" style="margin-top:8px">點一下開始翻卡</p></button>`:'<div class="card"><div class="zh">還沒有自創單字</div><p>在下面加第一個字</p></div>'}
   <div><div class="stats"><span><b>${k}</b>會了</span><span><b>${d.length}</b>今天要複習</span></div>
   ${st.name?`<p style="margin-bottom:8px">${esc(st.name)}，今天背了 ${(st.days[dkey()]||[]).length} 個字</p>`:nameForm()+'<div style="height:14px"></div>'}<p style="margin-bottom:12px"><strong>${UL(un)}　${esc(nameOf(un))}</strong></p>
   <div class="row">${first?`<button class="main" data-start="card" data-u="${un}">${un===100?'開始背':inUnit(un).some(seen)?'繼續這個單元':'開始這個單元'}</button>`:''}
@@ -164,12 +164,12 @@ function study(){const s=st.s;if(!s)return home();
   return `<div class="band"><div class="study"><div class="top"><button data-go="home">離開</button><div class="bar"><i style="width:${s.done/s.total*100}%"></i></div><span>${s.done}／${s.total}</span><button data-auto aria-pressed="${st.auto}">自動發音：${st.auto?'開':'關'}</button><button data-undo ${undo.length?'':'disabled'}>上一個</button></div>${body}${ctl}</div></div>`}
 const typing=()=>['nm','q','hq','cw','cz','ce','ct'].includes(document.activeElement?.id);
 function draw(){app.innerHTML={home,unit:unitV,list:listV,team,study}[view]()}
-const start=(m,u,all)=>{let l=inUnit(u);if(!all){const r=l.filter(x=>!known(x));if(r.length)l=r}begin(l.map(x=>x.w),m,UL(u),u)};
+const start=(m,u,all,first)=>{let l=inUnit(u);if(!all){const r=l.filter(x=>!known(x));if(r.length)l=r}begin(l.map(x=>x.w),m,UL(u),u,first)};
 const pick=w=>{st.s.ans=w;save();draw();if(st.s.mode==='fill')autoSay()};
 const flip=()=>{st.s.open=true;save();draw()};
 app.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-unit],[data-start],[data-due],[data-ans],[data-opt],[data-say],[data-hide],[data-auto],[data-undo],[data-miss],[data-copy],[data-make],[data-leave],[data-lv],[data-addw],[data-delw],[data-flip]');if(!b||b.disabled)return;const d=b.dataset;
   if('say' in d)say(d.say);else if('go' in d)go(d.go);else if('unit' in d)go('unit',+d.unit);
-  else if('start' in d)start(d.start,+d.u,d.all);else if('due' in d)begin(due().slice(0,30).map(x=>x.w),d.due,'複習');
+  else if('start' in d)start(d.start,+d.u,d.all,d.first);else if('due' in d)begin(due().slice(0,30).map(x=>x.w),d.due,'複習');
   else if('ans' in d)next(d.ans==='1');else if('opt' in d)pick(d.opt);
   else if('hide' in d){st.hide=!st.hide;save();draw()}
   else if('auto' in d){st.auto=!st.auto;save();draw();autoSay()}
