@@ -8,7 +8,9 @@ export async function start(){
   await auth.authStateReady();
   const user=auth.currentUser||(await u.signInAnonymously(auth)).user,db=d.getDatabase(app);
   const me=r=>d.ref(db,`rooms/${r}/${user.uid}`);
-  return {id:user.uid,open:(r,cb,err)=>d.onValue(d.ref(db,`rooms/${r}`),s=>cb(s.val()),err),put:(r,v)=>d.set(me(r),v),leave:r=>d.remove(me(r)),
+  const ex=r=>d.ref(db,`exams/${r}/${user.uid}`);
+  return {id:user.uid,open:(r,cb,err)=>d.onValue(d.ref(db,`rooms/${r}`),s=>cb(s.val()),err),put:(r,v)=>d.set(me(r),v),leave:r=>Promise.all([d.remove(me(r)),d.remove(ex(r))]),
+    openExams:(r,cb)=>d.onValue(d.ref(db,`exams/${r}`),s=>cb(s.val()),()=>{}),putExams:(r,v)=>d.set(ex(r),v),
     openWords:(r,cb)=>d.onValue(d.ref(db,`words/${r}`),s=>cb(s.val()),()=>{}),
     addWord:(r,k,v)=>d.set(d.ref(db,`words/${r}/${k}`),{...v,by:user.uid}),delWord:(r,k)=>d.remove(d.ref(db,`words/${r}/${k}`))};
 }
