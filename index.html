@@ -20,7 +20,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 .word{font-size:clamp(32px,8vw,54px);font-weight:700;line-height:1.12;overflow-wrap:anywhere}
 .kk{font-family:"Segoe UI",Arial,"Noto Sans",sans-serif;color:var(--sub);font-size:18px;margin:6px 0}
 .sub{color:var(--sub);font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px}.row>*{flex:1 1 auto}
-.stats{display:flex;gap:22px;margin:0 0 14px}.stats b{display:block;font-size:32px;line-height:1.1}
+.stats{display:flex;gap:22px;margin:0 0 14px}.stats b,.tap b{display:block;font-size:32px;line-height:1.1}.tap{margin:0 0 14px}.tap button{text-align:left;font-weight:400;padding:12px 16px}
 .units{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .units button{text-align:left;border:1.5px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:12px}
 .units .cur{border-color:var(--pop);border-width:2.5px}
@@ -95,7 +95,7 @@ function rebuild(){const have=new Set(base.map(x=>wkey(x.w)));
 const wire=x=>({w:x.w,z:x.z,e:x.e||'',t:x.t||'',n:st.name||'朋友',at:x.at||Date.now()});
 const send=(k)=>{if(S&&st.room&&st.mine[k])S.addWord(st.room,k,wire(st.mine[k])).then(()=>{if(st.mine[k]){st.mine[k].up=1;save()}},()=>{note='單字還沒同步到群組，下次打開會再試。'})};
 function gotWords(R){const m=Object.create(null);for(const[k,x]of Object.entries(R||{}))if(x&&typeof x==='object')m[k]={w:x.w,z:x.z,e:x.e,t:x.t,n:x.n,at:x.at,o:x.by===S.id?1:0,up:1};
-  const late=Object.entries(st.mine).filter(([k,x])=>x.o&&!x.up&&!m[k]);late.forEach(([k,x])=>m[k]=x);st.mine=m;rebuild();save();late.forEach(([k])=>send(k));if((view==='home'||view==='list')&&!typing())draw()}
+  const late=Object.entries(st.mine).filter(([k,x])=>x.o&&!x.up&&!m[k]);late.forEach(([k,x])=>m[k]=x);st.mine=m;rebuild();save();late.forEach(([k])=>send(k));if(['home','list','known','due'].includes(view)&&!typing())draw()}
 function begin(ids,mode,label,u,first){if(!ids.length)return;hq='';undo=[];const q=shuf(ids);if(first&&q.includes(first))q.unshift(...q.splice(q.indexOf(first),1));st.s={q,mode,label,u:u||0,total:ids.length,done:0,miss:[],open:false,opts:null,ans:null};save();go('study');autoSay()}
 function go(v,u){view=v;if(u)unit=u;draw();scrollTo(0,0)}
 function next(ok){const s=st.s,id=s.q[0],old=st.w[id];
@@ -110,11 +110,10 @@ function home(){
   return `<div class="band"><header><h1>多益單字</h1><div class="row" style="flex-wrap:nowrap"><button data-go="team">一起背</button><button data-go="list">單字表</button></div></header>
   <input type="search" id="hq" aria-label="搜尋單字" placeholder="搜尋單字，英文或中文都可以" value="${esc(hq)}" autocomplete="off" autocapitalize="none"><div id="hres">${found()}</div>
   <div class="hero" style="margin-top:16px">${first?`<button class="card" style="width:100%" data-start="card" data-u="${un}" data-first="${esc(first.w)}"><div class="word">${esc(first.w)}</div><div class="kk">${kkOf(first)}</div><p class="ex">${ex(first)}</p><p class="sub" style="margin-top:8px">點一下開始翻卡</p></button>`:'<div class="card"><div class="zh">還沒有自創單字</div><p>在下面加第一個字</p></div>'}
-  <div><div class="stats"><span><b>${k}</b>會了</span><span><b>${d.length}</b>今天要複習</span></div>
+  <div><div class="two tap"><button data-go="known"><b>${k}</b>會了</button><button data-go="due"><b>${d.length}</b>今天要複習</button></div>
   ${st.name?`<p style="margin-bottom:8px">${esc(st.name)}，今天背了 ${(st.days[dkey()]||[]).length} 個字</p>`:nameForm()+'<div style="height:14px"></div>'}<p style="margin-bottom:12px"><strong>${UL(un)}　${esc(nameOf(un))}</strong></p>
   <div class="row">${first?`<button class="main" data-start="card" data-u="${un}">${un===100?'開始背':inUnit(un).some(seen)?'繼續這個單元':'開始這個單元'}</button>`:''}
-  ${st.s&&st.s.q.length?`<button data-go="study">回到上次進度</button>`:''}</div>
-  ${d.length?`<p class="sub" style="margin:16px 0 8px">複習 ${Math.min(30,d.length)} 個字</p><div class="row">${Object.keys(MODE).map(m=>`<button data-due="${m}">${MODE[m]}</button>`).join('')}</div>`:''}</div></div></div>
+  ${st.s&&st.s.q.length?`<button data-go="study">回到上次進度</button>`:''}</div></div></div></div>
   <div class="band low"><div class="three" role="group" aria-label="程度" style="margin-bottom:16px">${[[1,"中級","600 字"],[2,"高級","240 字"],[3,"自創",cu.length+" 字"]].map(([v,a,b])=>`<button data-lv="${v}" aria-pressed="${st.lv===v}" class="lv">${a}<br><span class="n">${b}</span></button>`).join("")}</div>${st.lv===3?custom(cu):''}<div class="units">${st.lv===3?'':NAMES.map((n,i)=>{if(adv(i+1)!==(st.lv===2))return "";const c=inUnit(i+1).filter(known).length;
   return `<button data-unit="${i+1}" class="${i+1===un?'cur':''}"><span><span class="sub">第 ${adv(i+1)?i-29:i+1} 單元</span><br><strong>${esc(n)}</strong></span><span><span class="sub">${c}／20</span><span class="bar" style="display:block"><i style="width:${c*5}%"></i></span></span></button>`}).join('')}</div>
   <p class="sub" style="margin-top:22px">不用帳號就能用。進度存在這台裝置的瀏覽器，換手機或清除瀏覽資料會重來。中級、高級是依多益常見程度自行分的，不是官方分級。例句為自編，不是考古題。</p></div>`}
@@ -134,6 +133,9 @@ function unitV(){const l=inUnit(unit);
   <div class="band low"><ul class="list ${st.hide?'hide':''}">${l.map(li).join('')}</ul></div>`}
 const hits=()=>{const q=st.q.trim().toLowerCase();return W.filter(x=>!q||x.w.toLowerCase().includes(q)||x.z.includes(q))};
 const listBody=()=>{const h=hits();return `<p class="sub" style="margin-top:10px">${h.length} 個字${h.length>100?'，先顯示前 100 個，輸入文字可以縮小範圍':''}</p><ul class="list ${st.hide?'hide':''}">${h.slice(0,100).map(li).join('')}</ul>`};
+const myList=(t,l,none,top)=>`<div class="band"><header><button data-go="home">回首頁</button>${hideB()}</header><h1>${t}</h1><p style="margin:6px 0 0">${l.length} 個字</p>${l.length?top:''}</div><div class="band low">${l.length?`<ul class="list ${st.hide?'hide':''}">${l.map(li).join('')}</ul>`:`<p>${none}</p>`}</div>`;
+const knownV=()=>myList('會了的字',W.filter(known).sort((a,b)=>(st.w[b.w][2]||0)-(st.w[a.w][2]||0)),'還沒有會了的字。','');
+const dueV=()=>{const l=due();return myList('今天要複習',l,'今天沒有要複習的字。',`<div class="row" style="margin-top:14px">${Object.keys(MODE).map((m,i)=>`<button class="${i?'':'main'}" data-due="${m}">${MODE[m]}</button>`).join('')}</div>${l.length>30?'<p class="sub" style="margin-top:8px">一次複習前 30 個字</p>':''}`)};
 function listV(){return `<div class="band"><header><button data-go="home">回首頁</button>${hideB()}</header><h1>單字表</h1></div><div class="band low"><input type="search" id="q" aria-label="搜尋單字" placeholder="搜尋英文或中文" value="${esc(st.q)}"><div id="hits">${listBody()}</div></div>`}
 const day7=[6,5,4,3,2,1,0];
 let note='',manual='';
@@ -186,7 +188,7 @@ function study(){const s=st.s;if(!s)return home();
   }
   return `<div class="band"><div class="study"><div class="top"><button data-go="home">離開</button><div class="bar"><i style="width:${s.done/s.total*100}%"></i></div><span>${s.done}／${s.total}</span><button data-auto aria-pressed="${st.auto}">自動發音：${st.auto?'開':'關'}</button><button data-undo ${undo.length?'':'disabled'}>上一個</button></div>${body}${ctl}</div></div>`}
 const typing=()=>['nm','q','hq','cw','cz','ce','ct','xt','xn','xl','xr','xm'].includes(document.activeElement?.id);
-function draw(){app.innerHTML={home,unit:unitV,list:listV,team,study}[view]()}
+function draw(){app.innerHTML={home,unit:unitV,list:listV,known:knownV,due:dueV,team,study}[view]()}
 const start=(m,u,all,first)=>{let l=inUnit(u);if(!all){const r=l.filter(x=>!known(x));if(r.length)l=r}begin(l.map(x=>x.w),m,UL(u),u,first)};
 const pick=w=>{st.s.ans=w;save();draw();if(st.s.mode==='fill')autoSay()};
 const flip=()=>{st.s.open=true;save();draw()};
