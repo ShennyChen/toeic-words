@@ -74,7 +74,7 @@ const fromHash=()=>{const m=location.hash.match(/^#g-([a-z0-9]{8})$/);if(!m)retu
 addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 const known=x=>(st.w[x.w]||[0])[0]>0;
 const inUnit=u=>W.filter(x=>x.u===u);
-const due=()=>W.filter(x=>{const r=st.w[x.w];return r&&r[0]>0&&r[1]<=day()}).sort((a,b)=>st.w[a.w][1]-st.w[b.w][1]);
+const due=()=>W.filter(x=>{const r=st.w[x.w];return r&&(r[0]>0?r[1]<=day():r[1]===day())}).sort((a,b)=>(st.w[a.w][0]>0)-(st.w[b.w][0]>0)||st.w[a.w][1]-st.w[b.w][1]);
 const ex=(x,blank)=>esc(x.e).replace(/\*(.+?)\*/,(m,t)=>blank?'<b>______</b>':'<b>'+t+'</b>');
 const canFill=x=>/\*.+?\*/.test(x.e),target=x=>canFill(x)?x.e.match(/\*(.+?)\*/)[1]:x.w;
 const kkOf=x=>x.k?`[${esc(x.k)}]`:'';
