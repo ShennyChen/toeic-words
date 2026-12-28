@@ -56,7 +56,8 @@ let base=[],W=[],by=Object.create(null),st={w:{},days:{},s:null,q:'',hide:false,
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.w)st={...st,...o}}catch{}
 st.w=Object.assign(Object.create(null),st.w);st.mine=Object.assign(Object.create(null),st.mine); // null prototype: a custom word may be 'constructor'
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
-const seen=x=>(st.w[x.w]||[-1])[0]>=0;
+// a miss (box 0) only counts on the day it was made; after midnight the word is new again
+const seen=x=>{const r=st.w[x.w];return !!r&&(r[0]>0||r[0]===0&&r[1]===day())};
 const dkey=(n=0)=>{const d=new Date();d.setDate(d.getDate()-n);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,'0')).join('-')};
 // ---- group: sync.js stores only counts, never the words themselves ----
 const adv=u=>u>30&&u<100,nameOf=u=>u===100?(st.room?'群組一起加的字':'自己加的字'):NAMES[u-1],UL=u=>u===100?'自創單字':adv(u)?`高級第 ${u-30} 單元`:`中級第 ${u} 單元`;
@@ -73,7 +74,7 @@ const fromHash=()=>{const m=location.hash.match(/^#g-([a-z0-9]{8})$/);if(!m)retu
 addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 const known=x=>(st.w[x.w]||[0])[0]>0;
 const inUnit=u=>W.filter(x=>x.u===u);
-const due=()=>W.filter(x=>{const r=st.w[x.w];return r&&r[0]>=0&&r[1]<=day()}).sort((a,b)=>st.w[a.w][1]-st.w[b.w][1]);
+const due=()=>W.filter(x=>{const r=st.w[x.w];return r&&r[0]>0&&r[1]<=day()}).sort((a,b)=>st.w[a.w][1]-st.w[b.w][1]);
 const ex=(x,blank)=>esc(x.e).replace(/\*(.+?)\*/,(m,t)=>blank?'<b>______</b>':'<b>'+t+'</b>');
 const canFill=x=>/\*.+?\*/.test(x.e),target=x=>canFill(x)?x.e.match(/\*(.+?)\*/)[1]:x.w;
 const kkOf=x=>x.k?`[${esc(x.k)}]`:'';
@@ -144,7 +145,7 @@ const num=v=>Math.max(0,Math.min(9999,+v||0));
 function person(p){const c=day7.map(n=>num((p.d||{})[dkey(n)])),mx=Math.max(20,...c),t=c[6];
   const at=p.at?new Date(num(p.at/1e9)*1e9||+p.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   return `<section class="person"><h2>${esc(String(p.n||'朋友').slice(0,20))}${p.me?'（我）':''}</h2><p class="${t?'did':'sub'}" style="margin:-8px 0 12px">${t?'今天有背':'今天還沒背'}</p>
-  <div class="stats five"><span><b>${t}</b>今天背了</span><span><b>${num(p.k)}</b>中級會了</span><span><b>${num(p.h)}</b>高級會了</span><span><b>${num(p.c)}</b>自創會了</span><span><b>${num(p.w)}</b>不熟</span></div>
+  <div class="stats five"><span><b>${t}</b>今天背了</span><span><b>${num(p.k)}</b>中級會了</span><span><b>${num(p.h)}</b>高級會了</span><span><b>${num(p.c)}</b>自創會了</span><span><b>${p.at&&new Date(p.at).toDateString()===new Date().toDateString()?num(p.w):0}</b>不熟</span></div>
   <div class="week">${c.map((n,i)=>`<span><small>${n||''}</small><i style="height:${n?Math.round(n/mx*56)+3:3}px;${n?'':'background:var(--line)'}"></i><small>${i===6?'今天':esc(dkey(day7[i]).slice(5).replace('-','/').replace(/^0/,''))}</small></span>`).join('')}</div>
   <p class="sub">${at&&!p.me?'最後更新 '+esc(at):''}</p></section>`}
 // ---- mock tests: this device holds the person's own list and writes it whole to exams/<group>/<own id> ----
@@ -226,6 +227,7 @@ function addWord(){const w=draft.cw.trim().replace(/\s+/g,' '),z=draft.cz.trim()
 app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='cf')return addWord();if(e.target.id==='xf')return addExam();if(e.target.id!=='nf')return;st.name=document.getElementById('nm').value.trim();note=st.name?'名字已儲存。':'';if(st.name)gOpen=false;document.activeElement?.blur();save();push();pushExams();draw()});
 app.addEventListener('input',e=>{const i=e.target.id;if(i in draft)draft[i]=e.target.value;if(xd&&i in xd){xd[i]=e.target.value;document.getElementById('xs').textContent=(+xd.xl||0)+(+xd.xr||0)}if(i==='hq'){hq=e.target.value;document.getElementById('hres').innerHTML=found()}
   if(e.target.id==='q'){st.q=e.target.value;save();document.getElementById('hits').innerHTML=listBody()}});
+let today=day();document.addEventListener('visibilitychange',()=>{if(document.hidden||today===day())return;today=day();push();if(view!=='study'&&!typing())draw()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&xd&&xd.id){xOpen=false;xd=blank();xnote='';draw();return}if(view!=='study'||!st.s||!st.s.q.length||e.repeat)return;const s=st.s,k=e.key,sp=k===' '||k==='Enter';
   if(sp&&e.target.closest('button'))return;
   if(s.mode==='card'){if(!s.open){if(sp){e.preventDefault();flip()}}else if(k==='1')next(false);else if(k==='2'||sp){e.preventDefault();next(true)}}
