@@ -102,7 +102,7 @@ function next(ok){const s=st.s,id=s.q[0],old=st.w[id];
   undo.push(JSON.stringify({id,old:old||null,s,k:dkey(),d:st.days[dkey()]||[]}));if(undo.length>40)undo.shift();
   const again=s.miss.includes(id);
   if(ok){const b=again?1:Math.min(5,(old?Math.max(0,old[0]):0)+1);st.w[id]=[b,day()+GAP[b],Date.now()];const k=dkey(),l=st.days[k]||[];if(!l.includes(id))st.days[k]=[...l,id];s.q.shift();s.done++}
-  else{st.w[id]=[0,day(),Date.now()];if(!again)s.miss.push(id);s.q.shift();s.q.splice(Math.min(4,s.q.length),0,id)}
+  else{st.w[id]=[0,day(),Date.now()];if(!again)s.miss.push(id);s.q.shift();s.q.push(id)}
   s.open=false;s.opts=s.ans=null;save();push();draw();autoSay()}
 function home(){
   const k=W.filter(known).length,d=due();let un=NAMES.findIndex((n,i)=>adv(i+1)===(st.lv===2)&&inUnit(i+1).some(x=>!known(x)))+1||(st.lv===2?31:1);
