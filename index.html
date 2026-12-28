@@ -56,9 +56,10 @@ let base=[],W=[],by=Object.create(null),st={w:{},days:{},s:null,q:'',hide:false,
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.w)st={...st,...o}}catch{}
 st.w=Object.assign(Object.create(null),st.w);st.mine=Object.assign(Object.create(null),st.mine); // null prototype: a custom word may be 'constructor'
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
-// review gaps count only days the app was opened: st.on is the last such day, and every day missed since then pushes the words not yet due back by one
-function roll(){const t=day();if(st.on===undefined){const l=Math.max(0,...Object.values(st.w).map(r=>r[2]||0));st.on=l>1e12?Math.min(t,Math.floor((l-new Date(l).getTimezoneOffset()*6e4)/864e5)):t;save()}
-  if(t<=st.on)return;const off=t-st.on-1;if(off){undo=[];for(const r of Object.values(st.w))if(r[0]>0&&r[1]>st.on)r[1]+=off}st.on=t;save()}
+// review gaps count only study days (at least one word marked known): st.on is the last one. Days skipped since then are added to the words not yet due when the next study day starts
+const lastDay=()=>{const l=Object.keys(st.days).filter(k=>st.days[k].length).sort().pop();return l?Math.min(day(),Date.parse(l)/864e5):day()};
+const now=()=>Math.min(day(),st.on+1);
+function roll(){const t=day(),off=t-st.on-1;if(t<=st.on)return;if(off){const f=r=>{if(r&&r[0]>0&&r[1]>st.on)r[1]+=off};Object.values(st.w).forEach(f);undo=undo.map(u=>{u=JSON.parse(u);f(u.old);return JSON.stringify(u)})}st.on=t}
 // a miss (box 0) only counts on the day it was made; after midnight the word is new again
 const seen=x=>{const r=st.w[x.w];return !!r&&(r[0]>0||r[0]===0&&r[1]===day())};
 const dkey=(n=0)=>{const d=new Date();d.setDate(d.getDate()-n);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,'0')).join('-')};
@@ -77,7 +78,7 @@ const fromHash=()=>{const m=location.hash.match(/^#g-([a-z0-9]{8})$/);if(!m)retu
 addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 const known=x=>(st.w[x.w]||[0])[0]>0;
 const inUnit=u=>W.filter(x=>x.u===u);
-const due=()=>W.filter(x=>{const r=st.w[x.w];return r&&(r[0]>0?r[1]<=day():r[1]===day())}).sort((a,b)=>(st.w[a.w][0]>0)-(st.w[b.w][0]>0)||st.w[a.w][1]-st.w[b.w][1]);
+const due=()=>W.filter(x=>{const r=st.w[x.w];return r&&(r[0]>0?r[1]<=now():r[1]===day())}).sort((a,b)=>(st.w[a.w][0]>0)-(st.w[b.w][0]>0)||st.w[a.w][1]-st.w[b.w][1]);
 const ex=(x,blank)=>esc(x.e).replace(/\*(.+?)\*/,(m,t)=>blank?'<b>______</b>':'<b>'+t+'</b>');
 const canFill=x=>/\*.+?\*/.test(x.e),target=x=>canFill(x)?x.e.match(/\*(.+?)\*/)[1]:x.w;
 const kkOf=x=>x.k?`[${esc(x.k)}]`:'';
@@ -102,7 +103,7 @@ function gotWords(R){const m=Object.create(null);for(const[k,x]of Object.entries
   const late=Object.entries(st.mine).filter(([k,x])=>x.o&&!x.up&&!m[k]);late.forEach(([k,x])=>m[k]=x);st.mine=m;rebuild();save();late.forEach(([k])=>send(k));if(['home','list','known','due'].includes(view)&&!typing())draw()}
 function begin(ids,mode,label,u,first){if(!ids.length)return;hq='';undo=[];const q=shuf(ids);if(first&&q.includes(first))q.unshift(...q.splice(q.indexOf(first),1));st.s={q,mode,label,u:u||0,total:ids.length,done:0,miss:[],open:false,opts:null,ans:null};save();go('study');autoSay()}
 function go(v,u){view=v;st.hide=true;if(u)unit=u;draw();scrollTo(0,0)}
-function next(ok){roll();const s=st.s,id=s.q[0],old=st.w[id];
+function next(ok){if(ok)roll();const s=st.s,id=s.q[0],old=st.w[id];
   undo.push(JSON.stringify({id,old:old||null,s,k:dkey(),d:st.days[dkey()]||[]}));if(undo.length>40)undo.shift();
   const again=s.miss.includes(id);
   if(ok){const b=again?1:Math.min(5,(old?Math.max(0,old[0]):0)+1);st.w[id]=[b,day()+GAP[b],Date.now()];const k=dkey(),l=st.days[k]||[];if(!l.includes(id))st.days[k]=[...l,id];s.q.shift();s.done++}
@@ -245,12 +246,12 @@ function addWord(){const w=draft.cw.trim().replace(/\s+/g,' '),z=draft.cz.trim()
 app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='cf')return addWord();if(e.target.id==='af')return askAI();if(e.target.id==='xf')return addExam();if(e.target.id!=='nf')return;st.name=document.getElementById('nm').value.trim();note=st.name?'名字已儲存。':'';if(st.name)gOpen=false;document.activeElement?.blur();save();push();pushExams();draw()});
 app.addEventListener('input',e=>{const i=e.target.id;if(i in draft)draft[i]=e.target.value;if(xd&&i in xd){xd[i]=e.target.value;document.getElementById('xs').textContent=(+xd.xl||0)+(+xd.xr||0)}if(i==='hq'){hq=e.target.value;document.getElementById('hres').innerHTML=found()}
   if(e.target.id==='q'){st.q=e.target.value;save();document.getElementById('hits').innerHTML=listBody()}});
-let today=day();document.addEventListener('visibilitychange',()=>{if(document.hidden)return;roll();if(today===day())return;today=day();push();if(view!=='study'&&!typing())draw()});
+let today=day();document.addEventListener('visibilitychange',()=>{if(document.hidden||today===day())return;today=day();push();if(view!=='study'&&!typing())draw()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&xd&&xd.id){xOpen=false;xd=blank();xnote='';draw();return}if(view!=='study'||!st.s||!st.s.q.length||e.repeat)return;const s=st.s,k=e.key,sp=k===' '||k==='Enter';
   if(sp&&e.target.closest('button'))return;
   if(s.mode==='card'){if(!s.open){if(sp){e.preventDefault();flip()}}else if(k==='1')next(false);else if(k==='2'||sp){e.preventDefault();next(true)}}
   else if(s.ans===null){if('1234'.includes(k)&&s.opts[k-1])pick(s.opts[k-1])}else if(sp){e.preventDefault();next(s.ans===s.q[0])}});
-fetch('words.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{base=j;rebuild();roll();
+fetch('words.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{base=j;rebuild();if(st.on===undefined){st.on=lastDay();save()}
   draw();fromHash();addEventListener('hashchange',fromHash);connect()}).catch(()=>{document.getElementById('load').textContent='單字載入失敗，請重新整理頁面。'});
 }
 </script></body></html>
