@@ -20,7 +20,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 .word{font-size:clamp(32px,8vw,54px);font-weight:700;line-height:1.12;overflow-wrap:anywhere}
 .kk{font-family:"Segoe UI",Arial,"Noto Sans",sans-serif;color:var(--sub);font-size:18px;margin:6px 0}
 .sub{color:var(--sub);font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px}.row>*{flex:1 1 auto}
-.stats{display:flex;gap:22px;margin:0 0 14px}.stats b,.tap b{display:block;font-size:32px;line-height:1.1}.tap{margin:0 0 14px}.tap button{text-align:left;font-weight:400;padding:12px 16px}
+.stats{display:flex;gap:22px;margin:0 0 14px}.stats b,.tap b{display:block;font-size:32px;line-height:1.1}.tap{margin:0 0 14px}.grecaptcha-badge{visibility:hidden}.sub a{color:inherit}.tap button{text-align:left;font-weight:400;padding:12px 16px}
 .units{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .units button{text-align:left;border:1.5px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:12px}
 .units .cur{border-color:var(--pop);border-width:2.5px}
@@ -34,7 +34,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 .list strong{font-size:18px;overflow-wrap:anywhere}.list .kk{font-size:14px;margin:0}.hide .cn{visibility:hidden}.hide li:active .cn{visibility:visible}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.res{background:var(--card);border-radius:16px;padding:14px 16px;margin-top:10px}.cf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.cf label{font-size:14px;font-weight:600}.cf input{display:block;width:100%;margin-top:4px;font-weight:400;font-size:16px}#cf{margin-bottom:8px}#xf{scroll-margin-top:12px}.xf{grid-template-columns:1fr 1fr}.tests{list-style:none;margin:0;padding:0}.tests li{border-top:1px solid var(--line)}.tests li.sub{border:0;padding-bottom:6px}.tests .cover{position:absolute;inset:0;width:100%;padding:0;border-radius:0;background:none}.mt{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;align-items:center;padding:10px 0}.mt b{font-size:22px;text-align:right}.mt .fix{grid-area:1/2/3/3;padding:4px 12px;border-radius:12px;font-size:14px}.mt b{grid-area:1/3/3/4;min-width:2.1em}.mt button.fix{position:relative;min-height:44px}
 .veil{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;overflow:auto}.sheet{background:var(--low);border-radius:20px;padding:20px;width:100%;max-width:520px;outline:0}
-.fix{display:inline-flex;align-items:center;justify-content:center;border-radius:12px;padding:6px 14px;font-weight:700;font-size:14px}.f0{background:#c62828;color:#fff}.f1{background:#f59f00;color:#1b1a17}.f2{background:#1b7f4b;color:#fff}.memo{grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere}#xm{display:block;margin-top:4px;font:inherit;font-weight:400;font-size:16px;color:inherit;width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px}
+.fix{display:inline-flex;align-items:center;justify-content:center;border-radius:12px;padding:6px 14px;font-weight:700;font-size:14px}.f0{background:#c62828;color:#fff}.f1{background:#f59f00;color:#1b1a17}.f2{background:#1b7f4b;color:#fff}.memo{grid-column:1/-1;white-space:pre-wrap;overflow-wrap:anywhere}#xm,.cf textarea{display:block;margin-top:4px;font:inherit;font-weight:400;font-size:16px;color:inherit;width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px}
 
 button.lv{border:2px solid var(--line)}.lv[aria-pressed=true]{background:var(--btn);color:var(--btnt);border-color:var(--btn)}.lv .n{font-weight:400}.did{color:var(--ok);font-weight:700}.person .stats{gap:16px;flex-wrap:wrap}.person .stats b{font-size:27px}.person .five{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:4px;font-size:13px;white-space:nowrap}.person .five b{font-size:22px}.link{width:100%}
 #nm,.link,.cf input{min-height:46px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:0 14px}
@@ -118,12 +118,15 @@ function home(){
   <div class="band low"><div class="three" role="group" aria-label="程度" style="margin-bottom:16px">${[[1,"中級","600 字"],[2,"高級","240 字"],[3,"自創",cu.length+" 字"]].map(([v,a,b])=>`<button data-lv="${v}" aria-pressed="${st.lv===v}" class="lv">${a}<br><span class="n">${b}</span></button>`).join("")}</div>${st.lv===3?custom(cu):''}<div class="units">${st.lv===3?'':NAMES.map((n,i)=>{if(adv(i+1)!==(st.lv===2))return "";const c=inUnit(i+1).filter(known).length;
   return `<button data-unit="${i+1}" class="${i+1===un?'cur':''}"><span><span class="sub">第 ${adv(i+1)?i-29:i+1} 單元</span><br><strong>${esc(n)}</strong></span><span><span class="sub">${c}／20</span><span class="bar" style="display:block"><i style="width:${c*5}%"></i></span></span></button>`}).join('')}</div>
   <p class="sub" style="margin-top:22px">不用帳號就能用。進度存在這台裝置的瀏覽器，換手機或清除瀏覽資料會重來。中級、高級是依多益常見程度自行分的，不是官方分級。例句為自編，不是考古題。</p></div>`}
-let hq='',draft={cw:'',cz:'',ce:'',ct:''},cnote='';
+let hq='',draft={cw:'',cz:'',ce:'',ct:'',aw:''},cnote='',byAI=true,aiDone=false,busy=false;
 const found=()=>{const q=hq.trim().toLowerCase();if(!q)return '';const rank=x=>{const w=x.w.toLowerCase();return w===q?0:w.startsWith(q)?1:w.includes(q)?2:3};
   const h=W.filter(x=>x.w.toLowerCase().includes(q)||x.z.includes(q)).sort((a,b)=>rank(a)-rank(b)),can=/^[a-z][a-z' -]{0,39}$/i.test(hq.trim())&&!h.some(x=>rank(x)===0);
   return `<div class="res">${h.length?`<ul class="list" style="margin:0">${h.slice(0,8).map(li).join('')}</ul>${h.length>8?`<p class="sub" style="margin-top:10px">還有 ${h.length-8} 個，多打幾個字可以縮小範圍</p>`:''}`:'<p>單字庫裡沒有這個字。</p>'}${can?`<button class="main" data-addw style="margin-top:12px">把 ${esc(hq.trim())} 加到自創</button>`:''}</div>`};
-const custom=l=>`<form id="cf"><h2>加一個字</h2><div class="cf">${[['cw','英文單字','例如 serendipity',40],['cz','中文意思','例如 意外的好運',40],['ce','英文例句（可不填）','句子裡有這個字，就能做填空',160],['ct','例句中文（可不填）','',160]].map(([i,a,b,m])=>`<label for="${i}">${a}<input id="${i}" maxlength="${m}" placeholder="${b}" value="${esc(draft[i])}" autocomplete="off" ${i==='cw'?'autocapitalize="none" spellcheck="true"':''}></label>`).join('')}</div>
-  <button class="main" style="margin-top:12px">加入</button><p role="status" style="margin-top:8px">${esc(cnote)}</p></form>
+const custom=l=>`<div class="two" role="group" aria-label="新增方式" style="margin-bottom:14px">${[[1,'AI 新增'],[0,'手動新增']].map(([v,a])=>`<button data-cm="${v}" aria-pressed="${byAI===!!v}" class="lv">${a}</button>`).join('')}</div>
+  ${byAI&&!aiDone?`<form id="af"><div class="cf"><label for="aw">英文單字<input id="aw" maxlength="40" placeholder="例如 serendipity" value="${esc(draft.aw)}" autocomplete="off" autocapitalize="none" spellcheck="true"></label></div>
+  <button class="main" style="margin-top:12px" ${busy?'disabled':''}>${busy?'AI 正在寫…':'讓 AI 寫'}</button><p role="status" style="margin-top:8px">${esc(cnote)}</p>
+  <p class="sub" style="margin:4px 0 10px">內容由 Google Gemini 產生。這裡受 reCAPTCHA 保護，適用 Google 的<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">隱私權政策</a>和<a href="https://policies.google.com/terms" target="_blank" rel="noopener">服務條款</a>。</p></form>`:`<form id="cf"><h2>${byAI?'看一下對不對，可以改':'加一個字'}</h2><div class="cf">${[['cw','英文單字','例如 serendipity',40],['cz','中文意思','例如 意外的好運',40],['ce','英文例句（可不填）','句子裡有這個字，就能做填空',160],['ct','例句中文（可不填）','',160]].map(([i,a,b,m])=>`<label for="${i}">${a}${m>40?`<textarea id="${i}" rows="2" maxlength="${m}" placeholder="${b}">${esc(draft[i])}</textarea>`:`<input id="${i}" maxlength="${m}" placeholder="${b}" value="${esc(draft[i])}" autocomplete="off" ${i==='cw'?'autocapitalize="none" spellcheck="true"':''}>`}</label>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><button class="main">加入</button>${byAI?'<button type="button" data-cx style="border:1.5px solid var(--line)">取消</button>':''}</div><p role="status" style="margin-top:8px">${esc(cnote)}</p></form>`}
   <p class="sub" style="margin:4px 0 14px">${st.room?'群組裡的人都看得到這些字，也都能加；只有加的人能刪。':'目前只存在這台裝置。到「一起背」建立或加入群組，就會和大家共用。'}</p>
   ${l.length?`<h2>自創單字 ${l.length} 個</h2><div class="row">${Object.keys(MODE).map((m,i)=>`<button class="${i?'':'main'}" style="border:1.5px solid var(--line)" data-start="${m}" data-u="100" data-all="1">${MODE[m]}</button>`).join('')}</div><ul class="list">${[...l].reverse().map(li).join('')}</ul>`:''}`;
 const li=x=>`<li><div><strong>${esc(x.w)}</strong> <span class="sub">${esc(x.p)}</span><div class="kk">${kkOf(x)}</div>${sayB(x.w)}${x.u===100&&x.o?` <button class="say" data-delw="${esc(x.key)}">刪除</button>`:''}</div><div><p>${ex(x)}</p><div class="cn"><strong>${esc(x.z)}</strong><p class="sub">${esc(x.t)}</p><p class="sub">${esc(x.u===100?(x.who?x.who+' 加的':''):x.n)}</p></div></div></li>`;
@@ -188,12 +191,12 @@ function study(){const s=st.s;if(!s)return home();
     ctl=`<div class="opts">${s.opts.map(w=>`<button data-opt="${esc(w)}" ${done?'disabled':''} class="${done?(w===x.w?'yes':w===s.ans?'no':''):''}">${esc(fill?target(by[w]).toLowerCase():by[w].z)}${done&&w===x.w?'　正確答案':done&&w===s.ans?'　你選的':''}</button>`).join('')}</div>${done?`<button class="main" style="min-height:54px" data-ans="${s.ans===x.w?1:0}">下一題</button>`:''}`;
   }
   return `<div class="band"><div class="study"><div class="top"><button data-go="home">離開</button><div class="bar"><i style="width:${s.done/s.total*100}%"></i></div><span>${s.done}／${s.total}</span><button data-auto aria-pressed="${st.auto}">自動發音：${st.auto?'開':'關'}</button><button data-undo ${undo.length?'':'disabled'}>上一個</button></div>${body}${ctl}</div></div>`}
-const typing=()=>['nm','q','hq','cw','cz','ce','ct','xt','xn','xl','xr','xm'].includes(document.activeElement?.id);
+const typing=()=>['nm','q','hq','cw','cz','ce','ct','aw','xt','xn','xl','xr','xm'].includes(document.activeElement?.id);
 function draw(){app.innerHTML={home,unit:unitV,list:listV,known:knownV,due:dueV,team,study}[view]()}
 const start=(m,u,all,first)=>{let l=inUnit(u);if(!all){const r=l.filter(x=>!known(x));if(r.length)l=r}begin(l.map(x=>x.w),m,UL(u),u,first)};
 const pick=w=>{st.s.ans=w;save();draw();if(st.s.mode==='fill')autoSay()};
 const flip=()=>{st.s.open=true;save();draw()};
-app.addEventListener('click',e=>{if('xveil' in e.target.dataset){xOpen=false;xd=blank();xnote='';draw();return}const b=e.target.closest('[data-go],[data-unit],[data-start],[data-due],[data-ans],[data-opt],[data-say],[data-hide],[data-auto],[data-undo],[data-miss],[data-copy],[data-make],[data-leave],[data-lv],[data-tab],[data-xedit],[data-xnext],[data-xdel],[data-xcancel],[data-xopen],[data-xlist],[data-gopen],[data-xst],[data-addw],[data-delw],[data-flip]');if(!b||b.disabled)return;const d=b.dataset;
+app.addEventListener('click',e=>{if('xveil' in e.target.dataset){xOpen=false;xd=blank();xnote='';draw();return}const b=e.target.closest('[data-go],[data-unit],[data-start],[data-due],[data-ans],[data-opt],[data-say],[data-hide],[data-auto],[data-undo],[data-miss],[data-copy],[data-make],[data-leave],[data-lv],[data-tab],[data-xedit],[data-xnext],[data-xdel],[data-xcancel],[data-xopen],[data-xlist],[data-gopen],[data-xst],[data-addw],[data-cm],[data-cx],[data-delw],[data-flip]');if(!b||b.disabled)return;const d=b.dataset;
   if('say' in d)say(d.say);else if('go' in d)go(d.go);else if('unit' in d)go('unit',+d.unit);
   else if('start' in d)start(d.start,+d.u,d.all,d.first);else if('due' in d)begin(due().slice(0,30).map(x=>x.w),d.due,'複習');
   else if('ans' in d)next(d.ans==='1');else if('opt' in d)pick(d.opt);
@@ -208,7 +211,9 @@ app.addEventListener('click',e=>{if('xveil' in e.target.dataset){xOpen=false;xd=
   else if('xnext' in d){const x=st.exams[d.xnext];x.s=(fx(x.s)+1)%3;save();pushExams();draw();document.querySelector(`[data-xnext="${d.xnext}"]`)?.focus()}
   else if('xedit' in d){const x=st.exams[d.xedit];xd={id:d.xedit,xt:x.d,xn:x.n||'',xl:String(x.l),xr:String(x.r),xc:fx(x.s),xm:x.m||''};xOpen=true;xnote='';draw();document.querySelector('.sheet').focus()}
   else if('xdel' in d){if(b.textContent!=='確定刪除'){b.textContent='確定刪除';return}delete st.exams[d.xdel];if(xd&&xd.id===d.xdel){xd=blank();xOpen=false}xnote='已刪除。';save();pushExams();draw()}
-  else if('addw' in d){draft.cw=hq.trim();hq='';st.lv=3;save();draw();const f=document.getElementById('cz');f.focus();f.scrollIntoView({block:'center'})}
+  else if('addw' in d){clearDraft();draft.aw=draft.cw=hq.trim();hq='';st.lv=3;cnote='';save();draw();const f=document.getElementById(byAI?'aw':'cz');f.focus();f.scrollIntoView({block:'center'})}
+  else if('cm' in d){byAI=d.cm==='1';clearDraft();cnote='';draw()}
+  else if('cx' in d){clearDraft();cnote='';draw()}
   else if('delw' in d){const k=d.delw;if(b.textContent!=='確定刪除'){b.textContent='確定刪除';return}
     const x=st.mine[k];delete st.mine[k];rebuild();save();draw();if(S&&st.room&&x&&x.up)S.delWord(st.room,k).catch(()=>{cnote='刪除沒有同步成功，請重新整理再試。';draw()})}
   else if('lv' in d){cnote='';st.lv=+d.lv;save();draw()}
@@ -218,13 +223,23 @@ app.addEventListener('click',e=>{if('xveil' in e.target.dataset){xOpen=false;xd=
   else if('miss' in d)begin(st.s.miss,st.s.mode,'不熟的字',st.s.u);
   else if('undo' in d){const u=JSON.parse(undo.pop());st.w[u.id]=u.old?[u.old[0],u.old[1],Date.now()]:[-1,1e9,Date.now()];st.days[u.k]=u.d;st.s=u.s;save();push();draw()}
   else if('flip' in d&&!st.s.open)flip()});
-function addWord(){const w=draft.cw.trim().replace(/\s+/g,' '),z=draft.cz.trim(),k=wkey(w);let e=draft.ce.replace(/\*/g,'').trim();
+const clearDraft=()=>{draft={cw:'',cz:'',ce:'',ct:'',aw:''};aiDone=false};
+const badWord=w=>!/^[a-z][a-z' -]{0,39}$/i.test(w)?'英文單字只能用英文字母、空格、連字號。':W.some(x=>wkey(x.w)===wkey(w))?w+' 已經在單字庫裡了。':'';
+async function askAI(){if(busy)return;const w=draft.aw.trim().replace(/\s+/g,' ');if(cnote=badWord(w))return draw();
+  busy=true;draw();const mine=draft;let n='';
+  try{const r=await(await import('./ai.js')).write(w),t=(v,m)=>String(v||'').trim().slice(0,m);if(draft!==mine)n=null;
+    else if(!r.real)n=`找不到 ${w} 這個字${r.spelling&&wkey(r.spelling)!==wkey(w)?`，是不是 ${t(r.spelling,40)}？`:'，請檢查拼字。'}`;
+    else if(!t(r.chinese,40))n='AI 沒有寫出內容，請再試一次。';
+    else{draft={cw:w,cz:t(r.chinese,40),ce:t(r.example,160),ct:t(r.translation,160),aw:''};aiDone=true}}
+  catch(e){if(draft!==mine)n=null;else n=/429|quota|exhausted/i.test(String(e?.message))?'AI 的免費額度暫時用完了，晚點再試，或改用手動新增。':'AI 現在連不上，請再試一次，或改用手動新增。'}
+  busy=false;if(n!==null)cnote=n;if(view==='home')draw()}
+function addWord(){const w=draft.cw.trim().replace(/\s+/g,' '),z=draft.cz.trim(),k=wkey(w);let e=draft.ce.replace(/\*/g,'').replace(/\s+/g,' ').trim();
   if(!/^[a-z][a-z' -]{0,39}$/i.test(w))cnote='英文單字只能用英文字母、空格、連字號。';else if(!z)cnote='請填中文意思。';
   else if(W.some(x=>wkey(x.w)===k))cnote=w+' 已經在單字庫裡了。';
   else{const m=e.match(new RegExp('\\b'+w.replace(/[ey]$/i,'')+"[a-z']*",'i'));if(m)e=e.replace(m[0],()=>'*'+m[0]+'*');
-    st.mine[k]={w,z,e,t:draft.ct.trim(),n:st.name,at:Date.now(),o:1};draft={cw:'',cz:'',ce:'',ct:''};cnote='已加入 '+w+'。';rebuild();save();send(k)}
-  draw();document.getElementById('cw').focus()}
-app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='cf')return addWord();if(e.target.id==='xf')return addExam();if(e.target.id!=='nf')return;st.name=document.getElementById('nm').value.trim();note=st.name?'名字已儲存。':'';if(st.name)gOpen=false;document.activeElement?.blur();save();push();pushExams();draw()});
+    st.mine[k]={w,z,e,t:draft.ct.trim(),n:st.name,at:Date.now(),o:1};clearDraft();cnote='已加入 '+w+'。';rebuild();save();send(k)}
+  draw();(document.getElementById('cw')||document.getElementById('aw')).focus()}
+app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='cf')return addWord();if(e.target.id==='af')return askAI();if(e.target.id==='xf')return addExam();if(e.target.id!=='nf')return;st.name=document.getElementById('nm').value.trim();note=st.name?'名字已儲存。':'';if(st.name)gOpen=false;document.activeElement?.blur();save();push();pushExams();draw()});
 app.addEventListener('input',e=>{const i=e.target.id;if(i in draft)draft[i]=e.target.value;if(xd&&i in xd){xd[i]=e.target.value;document.getElementById('xs').textContent=(+xd.xl||0)+(+xd.xr||0)}if(i==='hq'){hq=e.target.value;document.getElementById('hres').innerHTML=found()}
   if(e.target.id==='q'){st.q=e.target.value;save();document.getElementById('hits').innerHTML=listBody()}});
 let today=day();document.addEventListener('visibilitychange',()=>{if(document.hidden||today===day())return;today=day();push();if(view!=='study'&&!typing())draw()});
