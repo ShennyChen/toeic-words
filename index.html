@@ -101,12 +101,13 @@ const wire=x=>({w:x.w,z:x.z,e:x.e||'',t:x.t||'',n:st.name||'朋友',at:x.at||Dat
 const send=(k)=>{if(S&&st.room&&st.mine[k])S.addWord(st.room,k,wire(st.mine[k])).then(()=>{if(st.mine[k]){st.mine[k].up=1;save()}},()=>{note='單字還沒同步到群組，下次打開會再試。'})};
 function gotWords(R){const m=Object.create(null);for(const[k,x]of Object.entries(R||{}))if(x&&typeof x==='object')m[k]={w:x.w,z:x.z,e:x.e,t:x.t,n:x.n,at:x.at,o:x.by===S.id?1:0,up:1};
   const late=Object.entries(st.mine).filter(([k,x])=>x.o&&!x.up&&!m[k]);late.forEach(([k,x])=>m[k]=x);st.mine=m;rebuild();save();late.forEach(([k])=>send(k));if(['home','list','known','due'].includes(view)&&!typing())draw()}
-function begin(ids,mode,label,u,first){if(!ids.length)return;hq='';undo=[];const q=shuf(ids);if(first&&q.includes(first))q.unshift(...q.splice(q.indexOf(first),1));st.s={q,mode,label,u:u||0,total:ids.length,done:0,miss:[],open:false,opts:null,ans:null};save();go('study');autoSay()}
+function begin(ids,mode,label,u,first){if(!ids.length)return;hq='';undo=[];const q=shuf(ids);if(first&&q.includes(first))q.unshift(...q.splice(q.indexOf(first),1));st.s={q,mode,label,u:u||0,ids,total:ids.length,done:0,miss:[],open:false,opts:null,ans:null};save();go('study');autoSay()}
 function go(v,u){view=v;st.hide=true;if(u)unit=u;draw();scrollTo(0,0)}
 function next(ok){if(ok)roll();const s=st.s,id=s.q[0],old=st.w[id];
   undo.push(JSON.stringify({id,old:old||null,s,k:dkey(),d:st.days[dkey()]||[]}));if(undo.length>40)undo.shift();
   const again=s.miss.includes(id);
-  if(ok){const b=again?1:Math.min(5,(old?Math.max(0,old[0]):0)+1);st.w[id]=[b,day()+GAP[b],Date.now()];const k=dkey(),l=st.days[k]||[];if(!l.includes(id))st.days[k]=[...l,id];s.q.shift();s.done++}
+  if(ok){const b=again?1:Math.min(5,(old?Math.max(0,old[0]):0)+1);st.w[id]=old&&old[0]>0&&old[1]>day()?[old[0],old[1],Date.now()]:[b,day()+GAP[b],Date.now()]; // extra practice before the due day leaves the schedule alone
+  const k=dkey(),l=st.days[k]||[];if(!l.includes(id))st.days[k]=[...l,id];s.q.shift();s.done++}
   else{st.w[id]=[0,day(),Date.now()];if(!again)s.miss.push(id);s.q.shift();s.q.splice(Math.min(10,s.q.length),0,id)}
   s.open=false;s.opts=s.ans=null;save();push();draw();autoSay()}
 function home(){
@@ -132,17 +133,17 @@ const custom=l=>`<div class="two" role="group" aria-label="新增方式" style="
   <p class="sub" style="margin:4px 0 10px">內容由 Google Gemini 產生。這裡受 reCAPTCHA 保護，適用 Google 的<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">隱私權政策</a>和<a href="https://policies.google.com/terms" target="_blank" rel="noopener">服務條款</a>。</p></form>`:`<form id="cf"><h2>${byAI?'看一下對不對，可以改':'加一個字'}</h2><div class="cf">${[['cw','英文單字','例如 serendipity',40],['cz','中文意思','例如 意外的好運',40],['ce','英文例句（可不填）','句子裡有這個字，就能做填空',160],['ct','例句中文（可不填）','',160]].map(([i,a,b,m])=>`<label for="${i}">${a}${m>40?`<textarea id="${i}" rows="2" maxlength="${m}" placeholder="${b}">${esc(draft[i])}</textarea>`:`<input id="${i}" maxlength="${m}" placeholder="${b}" value="${esc(draft[i])}" autocomplete="off" ${i==='cw'?'autocapitalize="none" spellcheck="true"':''}>`}</label>`).join('')}</div>
   <div class="row" style="margin-top:12px"><button class="main">加入</button>${byAI?'<button type="button" data-cx style="border:1.5px solid var(--line)">取消</button>':''}</div><p role="status" style="margin-top:8px">${esc(cnote)}</p></form>`}
   <p class="sub" style="margin:4px 0 14px">${st.room?'群組裡的人都看得到這些字，也都能加；只有加的人能刪。':'目前只存在這台裝置。到「一起背」建立或加入群組，就會和大家共用。'}</p>
-  ${l.length?`<h2>自創單字 ${l.length} 個</h2><div class="row">${Object.keys(MODE).map((m,i)=>`<button class="${i?'':'main'}" style="border:1.5px solid var(--line)" data-start="${m}" data-u="100" data-all="1">${MODE[m]}</button>`).join('')}</div><ul class="list">${[...l].reverse().map(li).join('')}</ul>`:''}`;
+  ${l.length?`<h2>自創單字 ${l.length} 個</h2><div class="row">${Object.keys(MODE).map((m,i)=>`<button class="${i?'':'main'}" style="border:1.5px solid var(--line)" data-start="${m}" data-u="100">${MODE[m]}</button>`).join('')}</div><ul class="list">${[...l].reverse().map(li).join('')}</ul>`:''}`;
 const li=x=>`<li><div><strong>${esc(x.w)}</strong> <span class="sub">${esc(x.p)}</span><div class="kk">${kkOf(x)}</div>${sayB(x.w)}${x.u===100&&x.o?` <button class="say" data-delw="${esc(x.key)}">刪除</button>`:''}</div><div><p>${ex(x)}</p><div class="cn"><strong>${esc(x.z)}</strong><p class="sub">${esc(x.t)}</p><p class="sub">${esc(x.u===100?(x.who?x.who+' 加的':''):x.n)}</p></div></div></li>`;
 const hideB=()=>`<button data-hide>${st.hide?'顯示中文':'遮住中文'}</button>`;
 function unitV(){const l=inUnit(unit);
   return `<div class="band"><header><button data-go="home">回首頁</button>${hideB()}</header><h1>${esc(NAMES[unit-1])}</h1><p style="margin:6px 0 16px">${UL(unit)}，會了 ${l.filter(known).length}／${l.length}</p>
-  <div class="row">${Object.keys(MODE).map((m,i)=>`<button class="${i?'':'main'}" data-start="${m}" data-u="${unit}" data-all="1">${MODE[m]}</button>`).join('')}</div></div>
+  <div class="row">${Object.keys(MODE).map((m,i)=>`<button class="${i?'':'main'}" data-start="${m}" data-u="${unit}">${MODE[m]}</button>`).join('')}</div></div>
   <div class="band low"><ul class="list ${st.hide?'hide':''}">${l.map(li).join('')}</ul></div>`}
 const hits=()=>{const q=st.q.trim().toLowerCase();return W.filter(x=>!q||x.w.toLowerCase().includes(q)||x.z.includes(q))};
 const listBody=()=>{const h=hits();return `<p class="sub" style="margin-top:10px">${h.length} 個字${h.length>100?'，先顯示前 100 個，輸入文字可以縮小範圍':''}</p><ul class="list ${st.hide?'hide':''}">${h.slice(0,100).map(li).join('')}</ul>`};
 const myList=(t,l,none,top)=>`<div class="band"><header><button data-go="home">回首頁</button>${hideB()}</header><h1>${t}</h1><p style="margin:6px 0 0">${l.length} 個字</p>${l.length?top:''}</div><div class="band low">${l.length?`<ul class="list ${st.hide?'hide':''}">${l.map(li).join('')}</ul>`:`<p>${none}</p>`}</div>`;
-const knownV=()=>myList('會了的字',W.filter(known).sort((a,b)=>(st.w[b.w][2]||0)-(st.w[a.w][2]||0)),'還沒有會了的字。','');
+const knownV=()=>myList('會了的字',W.filter(known).sort((a,b)=>(st.w[b.w][2]||0)-(st.w[a.w][2]||0)),'還沒有會了的字。',`<div class="row" style="margin-top:14px"><button class="main" data-kn>翻卡</button></div>${W.filter(known).length>30?'<p class="sub" style="margin-top:8px">一次 30 個字，從最久沒練的開始</p>':''}`);
 const dueV=()=>{const l=due();return myList('今天要複習',l,'今天沒有要複習的字。',`<div class="row" style="margin-top:14px">${Object.keys(MODE).map((m,i)=>`<button class="${i?'':'main'}" data-due="${m}">${MODE[m]}</button>`).join('')}</div>${l.length>30?'<p class="sub" style="margin-top:8px">一次複習前 30 個字</p>':''}`)};
 function listV(){return `<div class="band"><header><button data-go="home">回首頁</button>${hideB()}</header><h1>單字表</h1></div><div class="band low"><input type="search" id="q" aria-label="搜尋單字" placeholder="搜尋英文或中文" value="${esc(st.q)}"><div id="hits">${listBody()}</div></div>`}
 const day7=[6,5,4,3,2,1,0];
@@ -197,12 +198,12 @@ function study(){const s=st.s;if(!s)return home();
   return `<div class="band"><div class="study"><div class="top"><button data-go="home">離開</button><div class="bar"><i style="width:${s.done/s.total*100}%"></i></div><span>${s.done}／${s.total}</span><button data-auto aria-pressed="${st.auto}">自動發音：${st.auto?'開':'關'}</button><button data-undo ${undo.length?'':'disabled'}>上一個</button></div>${body}${ctl}</div></div>`}
 const typing=()=>['nm','q','hq','cw','cz','ce','ct','aw','xt','xn','xl','xr','xm'].includes(document.activeElement?.id);
 function draw(){app.innerHTML={home,unit:unitV,list:listV,known:knownV,due:dueV,team,study}[view]()}
-const start=(m,u,all,first)=>{let l=inUnit(u);if(!all){const r=l.filter(x=>!known(x));if(r.length)l=r}begin(l.map(x=>x.w),m,UL(u),u,first)};
+const start=(m,u,all,first)=>{let l=inUnit(u);const r=all&&st.s&&st.s.ids?l.filter(x=>st.s.ids.includes(x.w)):l.filter(x=>!known(x));if(r.length)l=r;begin(l.map(x=>x.w),m,UL(u),u,first)};
 const pick=w=>{st.s.ans=w;save();draw();if(st.s.mode==='fill')autoSay()};
 const flip=()=>{st.s.open=true;save();draw()};
-app.addEventListener('click',e=>{if('xveil' in e.target.dataset){xOpen=false;xd=blank();xnote='';draw();return}const b=e.target.closest('[data-go],[data-unit],[data-start],[data-due],[data-ans],[data-opt],[data-say],[data-hide],[data-auto],[data-undo],[data-miss],[data-copy],[data-make],[data-leave],[data-lv],[data-tab],[data-xedit],[data-xnext],[data-xdel],[data-xcancel],[data-xopen],[data-xlist],[data-gopen],[data-xst],[data-addw],[data-cm],[data-cx],[data-delw],[data-flip]');if(!b||b.disabled)return;const d=b.dataset;
+app.addEventListener('click',e=>{if('xveil' in e.target.dataset){xOpen=false;xd=blank();xnote='';draw();return}const b=e.target.closest('[data-go],[data-unit],[data-start],[data-due],[data-kn],[data-ans],[data-opt],[data-say],[data-hide],[data-auto],[data-undo],[data-miss],[data-copy],[data-make],[data-leave],[data-lv],[data-tab],[data-xedit],[data-xnext],[data-xdel],[data-xcancel],[data-xopen],[data-xlist],[data-gopen],[data-xst],[data-addw],[data-cm],[data-cx],[data-delw],[data-flip]');if(!b||b.disabled)return;const d=b.dataset;
   if('say' in d)say(d.say);else if('go' in d)go(d.go);else if('unit' in d)go('unit',+d.unit);
-  else if('start' in d)start(d.start,+d.u,d.all,d.first);else if('due' in d)begin(due().slice(0,30).map(x=>x.w),d.due,'複習');
+  else if('start' in d)start(d.start,+d.u,d.all,d.first);else if('kn' in d)begin(W.filter(known).sort((a,b)=>(st.w[a.w][2]||0)-(st.w[b.w][2]||0)).slice(0,30).map(x=>x.w),'card','會了的字');else if('due' in d)begin(due().slice(0,30).map(x=>x.w),d.due,'複習');
   else if('ans' in d)next(d.ans==='1');else if('opt' in d)pick(d.opt);
   else if('hide' in d){st.hide=!st.hide;save();draw()}
   else if('auto' in d){st.auto=!st.auto;save();draw();autoSay()}
