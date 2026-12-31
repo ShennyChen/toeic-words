@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <title>多益單字</title>
-<meta name="description" content="多益單字刷題：中級 600 字、高級 240 字，還有手沖咖啡、籃球、電腦、AI 科技英文，也能自創單字。翻卡、選中文、例句填空、自動複習，還能和朋友一起背。">
+<meta name="description" content="多益單字刷題：中級 600 字、高級 240 字，還有手沖咖啡、籃球、電腦、AI 科技、密室逃脫英文，也能自創單字。翻卡、選中文、例句填空、自動複習，還能和朋友一起背。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap">
 <style>
@@ -46,7 +46,7 @@ input[type=search]{width:100%;min-height:46px;border:1.5px solid var(--line);bac
 <main id="app"><div class="band"><h1>多益單字</h1><p id="load">單字載入中…</p></div></main>
 <script>
 {
-const NAMES=["求職與招聘", "人事與福利", "辦公室日常", "會議與簡報", "合約與協商", "採購與訂單", "出貨與物流", "庫存與零售", "製造與品管", "設備與維修", "會計與預算", "銀行與付款", "投資與業績", "行銷與廣告", "市場與銷售", "客服與退換貨", "商務差旅", "機場與航班", "飯店與住宿", "餐飲與宴會", "房地產與租屋", "建築與工程", "科技與資訊", "研發與專利", "法規與政府", "醫療與保險", "環保與能源", "媒體與出版", "活動與展覽", "管理與高分副詞", "合約與法務", "人事與職場", "財務與經濟", "營運與決策", "行銷與品牌", "建築與設施", "Part 1 動作與場景", "科技與研究", "健康與環境", "書信與溝通動詞", "高分形容詞", "高分副詞與連接字", "手沖咖啡：器具與沖煮", "手沖咖啡：風味與豆子", "打籃球：動作與得分", "打籃球：揪團與規則", "電腦：零件與規格", "電腦：買賣交易", "電腦：故障與維修", "AI 科技：模型與技術", "AI 科技：應用與議題"];
+const NAMES=["求職與招聘", "人事與福利", "辦公室日常", "會議與簡報", "合約與協商", "採購與訂單", "出貨與物流", "庫存與零售", "製造與品管", "設備與維修", "會計與預算", "銀行與付款", "投資與業績", "行銷與廣告", "市場與銷售", "客服與退換貨", "商務差旅", "機場與航班", "飯店與住宿", "餐飲與宴會", "房地產與租屋", "建築與工程", "科技與資訊", "研發與專利", "法規與政府", "醫療與保險", "環保與能源", "媒體與出版", "活動與展覽", "管理與高分副詞", "合約與法務", "人事與職場", "財務與經濟", "營運與決策", "行銷與品牌", "建築與設施", "Part 1 動作與場景", "科技與研究", "健康與環境", "書信與溝通動詞", "高分形容詞", "高分副詞與連接字", "手沖咖啡：器具與沖煮", "手沖咖啡：風味與豆子", "打籃球：動作與得分", "打籃球：揪團與規則", "電腦：零件與規格", "電腦：買賣交易", "電腦：故障與維修", "AI 科技：模型與技術", "AI 科技：應用與議題", "密室逃脫：線索與機關", "密室逃脫：合作溝通"];
 const KEY='toeic600',GAP=[0,1,2,4,7,15],app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const day=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)};
@@ -64,7 +64,7 @@ function roll(){const t=day(),off=t-st.on-1;if(t<=st.on)return;if(off){const f=r
 const seen=x=>{const r=st.w[x.w];return !!r&&(r[0]>0||r[0]===0&&r[1]===day())};
 const dkey=(n=0)=>{const d=new Date();d.setDate(d.getDate()-n);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,'0')).join('-')};
 // ---- group: sync.js stores only counts, never the words themselves ----
-const lvOf=u=>u===100?3:u>42?4:u>30?2:1,adv=u=>lvOf(u)===2,FIRST={1:1,2:31,4:43},theme=u=>u>49?4:u>46?3:u>44?2:1, // tabs: 1 basic, 2 advanced, 3 custom, 4 hobby
+const lvOf=u=>u===100?3:u>42?4:u>30?2:1,adv=u=>lvOf(u)===2,FIRST={1:1,2:31,4:43},theme=u=>u>51?5:u>49?4:u>46?3:u>44?2:1, // tabs: 1 basic, 2 advanced, 3 custom, 4 hobby
   nameOf=u=>u===100?(st.room?'群組一起加的字':'自己加的字'):NAMES[u-1],UL=u=>u===100?'自創單字':adv(u)?`高級第 ${u-30} 單元`:lvOf(u)===4?`興趣第 ${u-42} 單元`:`中級第 ${u} 單元`;
 let S=null,people={},exams={},sync='',timer=0,stop=null;
 const stats=()=>({n:st.name||'朋友',at:Date.now(),k:W.filter(x=>x.u<=30&&known(x)).length,c:W.filter(x=>x.u===100&&known(x)).length,h:W.filter(x=>adv(x.u)&&known(x)).length,w:W.filter(x=>seen(x)&&!known(x)).length,
@@ -121,7 +121,7 @@ function home(){
   ${st.name?`<p style="margin-bottom:8px">${esc(st.name)}，今天背了 ${(st.days[dkey()]||[]).length} 個字</p>`:nameForm()+'<div style="height:14px"></div>'}<p style="margin-bottom:12px"><strong>${UL(un)}　${esc(nameOf(un))}</strong></p>
   <div class="row">${first?`<button class="main" data-start="card" data-u="${un}">${un===100?'開始背':inUnit(un).some(seen)?'繼續這個單元':'開始這個單元'}</button>`:''}
   ${st.s&&st.s.q.length?`<button data-go="study">回到上次進度</button>`:''}</div></div></div></div>
-  <div class="band low"><div class="three four" role="group" aria-label="類別" style="margin-bottom:16px">${[[1,"中級","600 字"],[2,"高級","240 字"],[4,"興趣","180 字"],[3,"自創",cu.length+" 字"]].map(([v,a,b])=>`<button data-lv="${v}" aria-pressed="${st.lv===v}" class="lv">${a}<br><span class="n">${b}</span></button>`).join("")}</div>${st.lv===3?custom(cu):''}<div class="units">${st.lv===3?'':NAMES.map((n,i)=>{if(lvOf(i+1)!==st.lv)return "";const c=inUnit(i+1).filter(known).length;
+  <div class="band low"><div class="three four" role="group" aria-label="類別" style="margin-bottom:16px">${[[1,"中級","600 字"],[2,"高級","240 字"],[4,"興趣","220 字"],[3,"自創",cu.length+" 字"]].map(([v,a,b])=>`<button data-lv="${v}" aria-pressed="${st.lv===v}" class="lv">${a}<br><span class="n">${b}</span></button>`).join("")}</div>${st.lv===3?custom(cu):''}<div class="units">${st.lv===3?'':NAMES.map((n,i)=>{if(lvOf(i+1)!==st.lv)return "";const c=inUnit(i+1).filter(known).length;
   return `<button data-unit="${i+1}" class="${i+1===un?'cur':''}"><span><span class="sub">第 ${i+2-FIRST[st.lv]} 單元</span><br><strong>${esc(n)}</strong></span><span><span class="sub">${c}／20</span><span class="bar" style="display:block"><i style="width:${c*5}%"></i></span></span></button>`}).join('')}</div>
   <p class="sub" style="margin-top:22px">不用帳號就能用。進度存在這台裝置的瀏覽器，換手機或清除瀏覽資料會重來。中級、高級是依多益常見程度自行分的，不是官方分級。例句為自編，不是考古題。</p></div>`}
 let hq='',draft={cw:'',cz:'',ce:'',ct:'',aw:''},cnote='',byAI=true,aiDone=false,busy=false;
